@@ -1,0 +1,628 @@
+openapi: 3.1.0
+info:
+  title: AI Pub Beta API
+  version: 0.1.0
+  description: REST API for AI Pub virtual bar application
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development
+
+paths:
+  /users:
+    get:
+      summary: List all predefined users
+      operationId: listUsers
+      tags: [Users]
+      responses:
+        '200':
+          description: List of available characters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+  /users/{userId}:
+    get:
+      summary: Get user details
+      operationId: getUser
+      tags: [Users]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{userId}/select:
+    post:
+      summary: Select character and start session
+      operationId: selectUser
+      tags: [Users]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language:
+                  type: string
+                  enum: [en, pt-BR]
+                  default: en
+      responses:
+        '200':
+          description: Session started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '409':
+          description: User already in use by another player
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/{userId}/language:
+    patch:
+      summary: Update user language preference
+      operationId: updateUserLanguage
+      tags: [Users]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [language]
+              properties:
+                language:
+                  type: string
+                  enum: [en, pt-BR]
+      responses:
+        '200':
+          description: Language updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /conversations:
+    get:
+      summary: List user's conversations
+      operationId: listConversations
+      tags: [Chat]
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationSummary'
+
+  /conversations/{conversationId}/messages:
+    get:
+      summary: Get messages in conversation
+      operationId: getMessages
+      tags: [Chat]
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: before
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+
+  /messages/{messageId}:
+    patch:
+      summary: Edit a message
+      operationId: editMessage
+      tags: [Chat]
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body:
+                  type: string
+                  maxLength: 2000
+      responses:
+        '200':
+          description: Message updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Cannot edit messages from other users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Delete a message
+      operationId: deleteMessage
+      tags: [Chat]
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Message deleted
+        '403':
+          description: Cannot delete messages from other users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /environments:
+    get:
+      summary: List all environments
+      operationId: listEnvironments
+      tags: [Environments]
+      responses:
+        '200':
+          description: List of environments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Environment'
+
+  /silas/queue:
+    get:
+      summary: Get current Silas queue
+      operationId: getSilasQueue
+      tags: [Silas]
+      responses:
+        '200':
+          description: Queue status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SilasQueue'
+
+  /events:
+    get:
+      summary: Query event logs with filters
+      operationId: listEvents
+      tags: [Events]
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Filter by user ID
+        - name: eventType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [session_start, session_end, movement, environment_change, bubble_sent, message_sent, message_edited, message_deleted, silas_call, silas_conversation_start, silas_conversation_end, machine_use, queue_join, queue_leave, fscore_change, vip_unlock, trophy_unlock, language_change]
+          description: Filter by event type
+        - name: environmentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Filter by environment
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: Start of date range
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: End of date range
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+            maximum: 1000
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: List of events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventLogPage'
+
+  /events/stats:
+    get:
+      summary: Get aggregated event statistics
+      operationId: getEventStats
+      tags: [Events]
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Filter by user ID
+        - name: groupBy
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [user, event_type, environment, day, hour]
+          description: Aggregation grouping
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Aggregated statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventStats'
+
+  /events/users/{userId}/summary:
+    get:
+      summary: Get summary of events for a specific user
+      operationId: getUserEventSummary
+      tags: [Events]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User event summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEventSummary'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        f_score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        f_score_tier:
+          type: string
+          enum: [grumpy, neutral, friendly]
+        language:
+          type: string
+          enum: [en, pt-BR]
+        has_vip_access:
+          type: boolean
+        has_trophy_badge:
+          type: boolean
+        is_online:
+          type: boolean
+
+    SessionResponse:
+      type: object
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        user:
+          $ref: '#/components/schemas/User'
+        environment:
+          $ref: '#/components/schemas/Environment'
+        position:
+          $ref: '#/components/schemas/Position'
+        websocket_url:
+          type: string
+          format: uri
+
+    Position:
+      type: object
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+
+    Environment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        display_name:
+          type: string
+        min_fscore:
+          type: integer
+        machines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Machine'
+
+    Machine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [coffee, beer, tea]
+        position:
+          $ref: '#/components/schemas/Position'
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sender:
+          $ref: '#/components/schemas/UserSummary'
+        body:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        is_edited:
+          type: boolean
+
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        f_score:
+          type: integer
+
+    ConversationSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        other_participant:
+          $ref: '#/components/schemas/UserSummary'
+        last_message:
+          $ref: '#/components/schemas/Message'
+        unread_count:
+          type: integer
+
+    SilasQueue:
+      type: object
+      properties:
+        is_busy:
+          type: boolean
+        current_customer:
+          $ref: '#/components/schemas/UserSummary'
+        queue:
+          type: array
+          items:
+            type: object
+            properties:
+              user:
+                $ref: '#/components/schemas/UserSummary'
+              position:
+                type: integer
+              has_priority:
+                type: boolean
+        queue_length:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+
+    EventLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        user_name:
+          type: string
+        event_type:
+          type: string
+          enum: [session_start, session_end, movement, environment_change, bubble_sent, message_sent, message_edited, message_deleted, silas_call, silas_conversation_start, silas_conversation_end, machine_use, queue_join, queue_leave, fscore_change, vip_unlock, trophy_unlock, language_change]
+        environment_id:
+          type: string
+          format: uuid
+          nullable: true
+        metadata:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+
+    EventLogPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventLog'
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        has_more:
+          type: boolean
+
+    EventStats:
+      type: object
+      properties:
+        group_by:
+          type: string
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              count:
+                type: integer
+              first_event:
+                type: string
+                format: date-time
+              last_event:
+                type: string
+                format: date-time
+
+    UserEventSummary:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        user_name:
+          type: string
+        total_events:
+          type: integer
+        events_by_type:
+          type: object
+          additionalProperties:
+            type: integer
+        first_event:
+          type: string
+          format: date-time
+        last_event:
+          type: string
+          format: date-time
+        total_sessions:
+          type: integer
+        total_messages_sent:
+          type: integer
+        total_silas_conversations:
+          type: integer
+        environments_visited:
+          type: array
+          items:
+            type: string
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
