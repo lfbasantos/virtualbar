@@ -1,0 +1,57 @@
+{
+  "app": {
+    "title": "AI Pub Beta",
+    "loading": "Loading..."
+  },
+  "welcome": {
+    "title": "Welcome to AI Pub",
+    "subtitle": "Select your character to enter the bar",
+    "selectLanguage": "Select Language",
+    "characters": "Characters",
+    "enter": "Enter Bar",
+    "fscore": "F-Score"
+  },
+  "game": {
+    "mainBar": "Main Bar",
+    "vipRoom": "VIP Room",
+    "outdoorPatio": "Outdoor Patio",
+    "pressE": "Press E to interact",
+    "callSilas": "Press E to call Silas",
+    "useMachine": "Press E to use {{machine}}",
+    "coffee": "Coffee Machine",
+    "beer": "Beer Tap",
+    "tea": "Tea Machine"
+  },
+  "silas": {
+    "name": "Silas",
+    "busy": "Silas is busy with another customer",
+    "queuePosition": "You are #{{position}} in queue",
+    "yourTurn": "It's your turn!",
+    "typing": "Silas is typing...",
+    "shout": "Hey! The line is getting long!"
+  },
+  "chat": {
+    "placeholder": "Type a message...",
+    "send": "Send",
+    "edited": "(edited)",
+    "deleted": "Message deleted",
+    "tooLong": "Message is too long (max 60 chars)",
+    "privateWith": "Chat with {{name}}"
+  },
+  "fscore": {
+    "low": "Newcomer",
+    "medium": "Regular",
+    "high": "VIP",
+    "trophy": "Elite",
+    "updated": "F-Score updated: {{delta}}"
+  },
+  "vip": {
+    "unlocked": "🎉 You unlocked: VIP Room Access!",
+    "denied": "VIP Room requires F-Score of 50 or higher"
+  },
+  "errors": {
+    "connectionFailed": "Failed to connect to server",
+    "sessionExpired": "Your session has expired",
+    "genericError": "An error occurred"
+  }
+}

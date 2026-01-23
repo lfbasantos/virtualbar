@@ -1,0 +1,67 @@
+{
+  "silas": {
+    "greetings": {
+      "low": [
+        "O que você quer?",
+        "Sim?",
+        "Mais um..."
+      ],
+      "medium": [
+        "E aí.",
+        "Bem-vindo de volta.",
+        "O que vai ser?"
+      ],
+      "high": [
+        "Que bom te ver!",
+        "Meu cliente favorito!",
+        "Bem-vindo, amigo!"
+      ]
+    },
+    "farewells": {
+      "low": [
+        "Tchau.",
+        "Finalmente.",
+        "Até."
+      ],
+      "medium": [
+        "Se cuida.",
+        "Até mais.",
+        "Volte sempre."
+      ],
+      "high": [
+        "Foi um prazer!",
+        "Não seja estranho!",
+        "Sempre um prazer conversar com você!"
+      ]
+    },
+    "reactions": {
+      "coffee": [
+        "Café de novo?",
+        "Alguém precisa de cafeína.",
+        "Boa escolha!"
+      ],
+      "beer": [
+        "Saúde!",
+        "Hora da festa?",
+        "Mais uma não faz mal."
+      ],
+      "tea": [
+        "Sofisticado!",
+        "Uma escolha refinada.",
+        "Hora do chá, hein?"
+      ]
+    }
+  },
+  "errors": {
+    "notFound": "Recurso não encontrado",
+    "invalidSession": "Sessão inválida",
+    "accessDenied": "Acesso negado",
+    "validationError": "Erro de validação"
+  },
+  "events": {
+    "sessionStart": "Sessão iniciada",
+    "sessionEnd": "Sessão encerrada",
+    "environmentChange": "Ambiente alterado",
+    "vipUnlocked": "Acesso VIP desbloqueado"
+  }
+}

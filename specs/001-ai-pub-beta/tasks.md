@@ -24,15 +24,15 @@
 
 **Purpose**: Project initialization, Docker, database, and development environment
 
-- [ ] T001 Create project directory structure per plan.md (`backend/app/`, `frontend/src/`)
-- [ ] T002 [P] Create `docker-compose.yml` with PostgreSQL 15, Redis 7, Ollama, backend, frontend services
-- [ ] T003 [P] Initialize Python backend with `pyproject.toml` and `requirements.txt` (FastAPI, asyncpg, SQLAlchemy, python-socketio, ollama, redis)
-- [ ] T004 [P] Initialize TypeScript frontend with `package.json` and `vite.config.ts` (Phaser 3, Socket.IO client, i18next, EasyStar.js)
-- [ ] T005 [P] Create backend `app/config.py` with environment configuration (DATABASE_URL, REDIS_URL, OLLAMA_HOST, CORS)
-- [ ] T006 [P] Create frontend `src/config.ts` with environment configuration (API_URL, WEBSOCKET_URL)
-- [ ] T007 [P] Configure linting: `ruff` for Python, `eslint`/`prettier` for TypeScript
-- [ ] T008 [P] Create backend `Dockerfile` and frontend `Dockerfile`
-- [ ] T009 [P] Create `.env.example` files for backend and frontend
+- [X] T001 Create project directory structure per plan.md (`backend/app/`, `frontend/src/`)
+- [X] T002 [P] Create `docker-compose.yml` with PostgreSQL 15, Redis 7, Ollama, backend, frontend services
+- [X] T003 [P] Initialize Python backend with `pyproject.toml` and `requirements.txt` (FastAPI, asyncpg, SQLAlchemy, python-socketio, ollama, redis)
+- [X] T004 [P] Initialize TypeScript frontend with `package.json` and `vite.config.ts` (Phaser 3, Socket.IO client, i18next, EasyStar.js)
+- [X] T005 [P] Create backend `app/config.py` with environment configuration (DATABASE_URL, REDIS_URL, OLLAMA_HOST, CORS)
+- [X] T006 [P] Create frontend `src/config.ts` with environment configuration (API_URL, WEBSOCKET_URL)
+- [X] T007 [P] Configure linting: `ruff` for Python, `eslint`/`prettier` for TypeScript
+- [X] T008 [P] Create backend `Dockerfile` and frontend `Dockerfile`
+- [X] T009 [P] Create `.env.example` files for backend and frontend
 
 ---
 
@@ -44,39 +44,39 @@
 
 ### Database Foundation
 
-- [ ] T010 Setup Alembic migrations in `backend/alembic/`
-- [ ] T011 Create `backend/app/db/database.py` with async PostgreSQL connection pool (asyncpg)
-- [ ] T012 [P] Create User model in `backend/app/models/user.py` with id, name, f_score, language, last_visit_date, last_active_at
-- [ ] T013 [P] Create Environment model in `backend/app/models/environment.py` with id, name, display_name_en, display_name_pt, min_fscore, tilemap_key
-- [ ] T014 [P] Create Machine model in `backend/app/models/environment.py` with id, environment_id, machine_type, position_x, position_y
-- [ ] T015 [P] Create UserSession model in `backend/app/models/session.py` with id, user_id, environment_id, position_x, position_y, is_online, socket_id
-- [ ] T016 Generate initial Alembic migration for User, Environment, Machine, UserSession tables
-- [ ] T017 Create `backend/app/db/seed.py` with initial data (4 users, 3 environments, machines)
+- [X] T010 Setup Alembic migrations in `backend/alembic/`
+- [X] T011 Create `backend/app/db/database.py` with async PostgreSQL connection pool (asyncpg)
+- [X] T012 [P] Create User model in `backend/app/models/user.py` with id, name, f_score, language, last_visit_date, last_active_at
+- [X] T013 [P] Create Environment model in `backend/app/models/environment.py` with id, name, display_name_en, display_name_pt, min_fscore, tilemap_key
+- [X] T014 [P] Create Machine model in `backend/app/models/environment.py` with id, environment_id, machine_type, position_x, position_y
+- [X] T015 [P] Create UserSession model in `backend/app/models/session.py` with id, user_id, environment_id, position_x, position_y, is_online, socket_id
+- [X] T016 Generate initial Alembic migration for User, Environment, Machine, UserSession tables
+- [X] T017 Create `backend/app/db/seed.py` with initial data (4 users, 3 environments, machines)
 
 ### API Foundation
 
-- [ ] T018 Create FastAPI app entry point in `backend/app/main.py` with CORS and router setup
-- [ ] T019 [P] Create error handling middleware in `backend/app/middleware/errors.py`
-- [ ] T020 [P] Create base response schemas in `backend/app/schemas/base.py`
+- [X] T018 Create FastAPI app entry point in `backend/app/main.py` with CORS and router setup
+- [X] T019 [P] Create error handling middleware in `backend/app/middleware/errors.py`
+- [X] T020 [P] Create base response schemas in `backend/app/schemas/base.py`
 
 ### WebSocket Foundation
 
-- [ ] T021 Create Socket.IO server integration in `backend/app/websocket/connection_manager.py` with Redis adapter
-- [ ] T021a [P] Configure AsyncRedisManager for Socket.IO horizontal scaling support
-- [ ] T022 [P] Define WebSocket event types in `backend/app/websocket/events.py`
-- [ ] T023 Create room management for environments in `backend/app/websocket/rooms.py`
+- [X] T021 Create Socket.IO server integration in `backend/app/websocket/connection_manager.py` with Redis adapter
+- [X] T021a [P] Configure AsyncRedisManager for Socket.IO horizontal scaling support
+- [X] T022 [P] Define WebSocket event types in `backend/app/websocket/events.py`
+- [X] T023 Create room management for environments in `backend/app/websocket/rooms.py`
 
 ### Frontend Foundation
 
-- [ ] T024 Create Phaser game initialization in `frontend/src/game/Game.ts`
-- [ ] T025 [P] Create BootScene for asset loading in `frontend/src/game/scenes/BootScene.ts`
-- [ ] T026 [P] Create Socket.IO service in `frontend/src/services/SocketService.ts`
-- [ ] T027 [P] Create API service in `frontend/src/services/ApiService.ts`
-- [ ] T028 [P] Create i18n service with i18next in `frontend/src/services/I18nService.ts`
-- [ ] T029 [P] Create English translations in `frontend/src/i18n/en.json`
-- [ ] T030 [P] Create Portuguese translations in `frontend/src/i18n/pt-BR.json`
-- [ ] T031 [P] Create backend English translations in `backend/app/i18n/en.json`
-- [ ] T032 [P] Create backend Portuguese translations in `backend/app/i18n/pt-BR.json`
+- [X] T024 Create Phaser game initialization in `frontend/src/game/Game.ts`
+- [X] T025 [P] Create BootScene for asset loading in `frontend/src/game/scenes/BootScene.ts`
+- [X] T026 [P] Create Socket.IO service in `frontend/src/services/SocketService.ts`
+- [X] T027 [P] Create API service in `frontend/src/services/ApiService.ts`
+- [X] T028 [P] Create i18n service with i18next in `frontend/src/services/I18nService.ts`
+- [X] T029 [P] Create English translations in `frontend/src/i18n/en.json`
+- [X] T030 [P] Create Portuguese translations in `frontend/src/i18n/pt-BR.json`
+- [X] T031 [P] Create backend English translations in `backend/app/i18n/en.json`
+- [X] T032 [P] Create backend Portuguese translations in `backend/app/i18n/pt-BR.json`
 
 **Checkpoint**: Foundation ready - user story implementation can now begin
 
@@ -90,19 +90,19 @@
 
 ### Implementation for User Story 1
 
-- [ ] T033 [P] [US1] Create UserService in `backend/app/services/user_service.py` with list_users, get_user, select_user
-- [ ] T034 [P] [US1] Create User schemas in `backend/app/schemas/user.py` (UserResponse, SessionResponse)
-- [ ] T035 [US1] Create users REST endpoints in `backend/app/api/users.py` (GET /users, GET /users/{id}, POST /users/{id}/select)
-- [ ] T036 [US1] Implement session creation on user select (return session_id for WebSocket auth)
-- [ ] T036a [US1] Implement PATCH /users/{id}/language REST endpoint for language persistence
-- [ ] T037 [P] [US1] Create WelcomeScene in `frontend/src/game/scenes/WelcomeScene.ts` with language selector and character list
-- [ ] T038 [P] [US1] Create LanguageSelector component in `frontend/src/ui/LanguageSelector.ts`
-- [ ] T039 [US1] Create MainBarScene in `frontend/src/game/scenes/MainBarScene.ts` with tilemap loading
-- [ ] T040 [US1] Create Avatar sprite class in `frontend/src/game/sprites/Avatar.ts` with name label and F-Score color
-- [ ] T041 [US1] Implement WebSocket connection on scene enter in `frontend/src/game/scenes/MainBarScene.ts`
-- [ ] T042 [US1] Implement player:join event broadcast when user enters environment
-- [ ] T043 [US1] Display all connected avatars in MainBarScene with names and F-Score colors (red/yellow/green)
-- [ ] T044 [US1] Handle player:leave and player:disconnect events to remove avatars
+- [X] T033 [P] [US1] Create UserService in `backend/app/services/user_service.py` with list_users, get_user, select_user
+- [X] T034 [P] [US1] Create User schemas in `backend/app/schemas/user.py` (UserResponse, SessionResponse)
+- [X] T035 [US1] Create users REST endpoints in `backend/app/api/users.py` (GET /users, GET /users/{id}, POST /users/{id}/select)
+- [X] T036 [US1] Implement session creation on user select (return session_id for WebSocket auth)
+- [X] T036a [US1] Implement PATCH /users/{id}/language REST endpoint for language persistence
+- [X] T037 [P] [US1] Create WelcomeScene in `frontend/src/game/scenes/WelcomeScene.ts` with language selector and character list
+- [X] T038 [P] [US1] Create LanguageSelector component in `frontend/src/ui/LanguageSelector.ts`
+- [X] T039 [US1] Create MainBarScene in `frontend/src/game/scenes/MainBarScene.ts` with tilemap loading
+- [X] T040 [US1] Create Avatar sprite class in `frontend/src/game/sprites/Avatar.ts` with name label and F-Score color
+- [X] T041 [US1] Implement WebSocket connection on scene enter in `frontend/src/game/scenes/MainBarScene.ts`
+- [X] T042 [US1] Implement player:join event broadcast when user enters environment
+- [X] T043 [US1] Display all connected avatars in MainBarScene with names and F-Score colors (red/yellow/green)
+- [X] T044 [US1] Handle player:leave and player:disconnect events to remove avatars
 
 **Checkpoint**: User Story 1 complete - can select character and enter bar
 
@@ -116,16 +116,16 @@
 
 ### Implementation for User Story 2
 
-- [ ] T045 [P] [US2] Implement keyboard movement handler (WASD/arrows) in `frontend/src/game/sprites/Avatar.ts`
-- [ ] T046 [P] [US2] Create pathfinding utility with EasyStar.js in `frontend/src/game/utils/pathfinding.ts`
-- [ ] T047 [US2] Implement click-to-move in MainBarScene with pathfinding around obstacles
-- [ ] T048 [P] [US2] Create collision detection utility in `frontend/src/game/utils/collision.ts`
-- [ ] T049 [US2] Implement move:keyboard WebSocket event in `backend/app/websocket/handlers.py`
-- [ ] T050 [US2] Implement move:click WebSocket event in `backend/app/websocket/handlers.py`
-- [ ] T051 [US2] Broadcast player:move events to room at 50ms throttle
-- [ ] T052 [US2] Update UserSession position in database on movement
-- [ ] T053 [US2] Handle player movement sync on frontend (animate remote avatars)
-- [ ] T054 [US2] Cancel click-to-move when keyboard pressed or new click
+- [X] T045 [P] [US2] Implement keyboard movement handler (WASD/arrows) in `frontend/src/game/sprites/Avatar.ts`
+- [X] T046 [P] [US2] Create pathfinding utility with EasyStar.js in `frontend/src/game/utils/pathfinding.ts`
+- [X] T047 [US2] Implement click-to-move in MainBarScene with pathfinding around obstacles
+- [X] T048 [P] [US2] Create collision detection utility in `frontend/src/game/utils/collision.ts`
+- [X] T049 [US2] Implement move:keyboard WebSocket event in `backend/app/websocket/handlers.py`
+- [X] T050 [US2] Implement move:click WebSocket event in `backend/app/websocket/handlers.py`
+- [X] T051 [US2] Broadcast player:move events to room at 50ms throttle
+- [X] T052 [US2] Update UserSession position in database on movement
+- [X] T053 [US2] Handle player movement sync on frontend (animate remote avatars)
+- [X] T054 [US2] Cancel click-to-move when keyboard pressed or new click
 
 **Checkpoint**: User Story 2 complete - movement works with sync
 

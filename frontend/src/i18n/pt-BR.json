@@ -1,0 +1,57 @@
+{
+  "app": {
+    "title": "AI Pub Beta",
+    "loading": "Carregando..."
+  },
+  "welcome": {
+    "title": "Bem-vindo ao AI Pub",
+    "subtitle": "Selecione seu personagem para entrar no bar",
+    "selectLanguage": "Selecionar Idioma",
+    "characters": "Personagens",
+    "enter": "Entrar no Bar",
+    "fscore": "F-Score"
+  },
+  "game": {
+    "mainBar": "Bar Principal",
+    "vipRoom": "Sala VIP",
+    "outdoorPatio": "Pátio Externo",
+    "pressE": "Pressione E para interagir",
+    "callSilas": "Pressione E para chamar Silas",
+    "useMachine": "Pressione E para usar {{machine}}",
+    "coffee": "Máquina de Café",
+    "beer": "Chopeira",
+    "tea": "Máquina de Chá"
+  },
+  "silas": {
+    "name": "Silas",
+    "busy": "Silas está ocupado com outro cliente",
+    "queuePosition": "Você é o #{{position}} na fila",
+    "yourTurn": "É a sua vez!",
+    "typing": "Silas está digitando...",
+    "shout": "Ei! A fila está ficando grande!"
+  },
+  "chat": {
+    "placeholder": "Digite uma mensagem...",
+    "send": "Enviar",
+    "edited": "(editado)",
+    "deleted": "Mensagem apagada",
+    "tooLong": "Mensagem muito longa (máx 60 caracteres)",
+    "privateWith": "Chat com {{name}}"
+  },
+  "fscore": {
+    "low": "Novato",
+    "medium": "Frequentador",
+    "high": "VIP",
+    "trophy": "Elite",
+    "updated": "F-Score atualizado: {{delta}}"
+  },
+  "vip": {
+    "unlocked": "🎉 Você desbloqueou: Acesso à Sala VIP!",
+    "denied": "Sala VIP requer F-Score de 50 ou mais"
+  },
+  "errors": {
+    "connectionFailed": "Falha ao conectar ao servidor",
+    "sessionExpired": "Sua sessão expirou",
+    "genericError": "Ocorreu um erro"
+  }
+}
