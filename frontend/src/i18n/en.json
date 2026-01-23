@@ -26,7 +26,8 @@
     "name": "Silas",
     "busy": "Silas is busy with another customer",
     "queuePosition": "You are #{{position}} in queue",
-    "yourTurn": "It's your turn!",
+    "yourTurn": "It's your turn! Press E within {{seconds}}s!",
+    "timeout": "Too slow! Back to the end of the line.",
     "typing": "Silas is typing...",
     "shout": "Hey! The line is getting long!"
   },

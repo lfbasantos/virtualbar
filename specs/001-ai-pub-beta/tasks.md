@@ -139,24 +139,24 @@
 
 ### Implementation for User Story 3
 
-- [ ] T055 [P] [US3] Create SilasQueue model in `backend/app/models/session.py` with id, user_id, position, joined_at, priority
+- [X] T055 [P] [US3] Create SilasQueue model in `backend/app/models/session.py` with id, user_id, position, joined_at, priority
 - [ ] T056 [P] [US3] Create Silas sprite class in `frontend/src/game/sprites/Silas.ts` with idle/busy/queue states
-- [ ] T057 [US3] Generate Alembic migration for SilasQueue table
-- [ ] T058 [P] [US3] Create QueueService in `backend/app/services/queue_service.py` with join, leave, get_position, call_next
-- [ ] T059 [P] [US3] Create SilasService in `backend/app/services/silas_service.py` with Ollama integration
-- [ ] T060 [US3] Create InteractionIndicator component in `frontend/src/game/ui/InteractionIndicator.ts` ("Press E to call Silas")
-- [ ] T061 [US3] Implement counter zone detection in MainBarScene
-- [ ] T062 [US3] Implement silas:call WebSocket event handler with queue logic
-- [ ] T063 [US3] Implement queue:joined, queue:position events
-- [ ] T064 [US3] Create QueueDisplay component in `frontend/src/game/ui/QueueDisplay.ts`
-- [ ] T065 [US3] Implement silas:conversation_start event and open conversation panel
-- [ ] T066 [US3] Create ConversationPanel component in `frontend/src/ui/ConversationPanel.ts`
-- [ ] T067 [US3] Implement silas:message handler with Ollama response generation
-- [ ] T068 [US3] Implement F-Score priority advancement (up to 3 positions for F≥70)
-- [ ] T069 [US3] Implement 30-second timeout for unresponsive users in queue
-- [ ] T070 [US3] Implement queue shout every 2 minutes when queue > 4
+- [X] T057 [US3] Generate Alembic migration for SilasQueue table
+- [X] T058 [P] [US3] Create QueueService in `backend/app/services/queue_service.py` with join, leave, get_position, call_next
+- [X] T059 [P] [US3] Create SilasService in `backend/app/services/silas_service.py` with Ollama integration
+- [X] T060 [US3] Create InteractionIndicator component in `frontend/src/game/ui/InteractionIndicator.ts` ("Press E to call Silas")
+- [X] T061 [US3] Implement counter zone detection in MainBarScene
+- [X] T062 [US3] Implement silas:call WebSocket event handler with queue logic
+- [X] T063 [US3] Implement queue:joined, queue:position events
+- [X] T064 [US3] Create QueueDisplay component in `frontend/src/game/ui/QueueDisplay.ts`
+- [X] T065 [US3] Implement silas:conversation_start event and open conversation panel
+- [X] T066 [US3] Create ConversationPanel component in `frontend/src/ui/ConversationPanel.ts`
+- [X] T067 [US3] Implement silas:message handler with Ollama response generation
+- [X] T068 [US3] Implement F-Score priority advancement (up to 3 positions for F≥70)
+- [X] T069 [US3] Implement 30-second timeout for unresponsive users in queue
+- [X] T070 [US3] Implement queue shout every 2 minutes when queue > 4
 - [ ] T071 [US3] Implement Ollama fallback to pre-recorded responses if unavailable
-- [ ] T072 [US3] Add system prompt template with F-Score personality modes (grumpy/neutral/friendly)
+- [X] T072 [US3] Add system prompt template with F-Score personality modes (grumpy/neutral/friendly)
 
 **Checkpoint**: User Story 3 complete - Silas interaction works
 

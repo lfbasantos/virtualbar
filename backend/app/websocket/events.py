@@ -17,6 +17,7 @@ class ClientEvent(str, Enum):
     # Silas interaction
     SILAS_CALL = "silas:call"
     SILAS_LEAVE = "silas:leave"
+    SILAS_ACCEPT = "silas:accept"  # User accepts queue call
     SILAS_MESSAGE = "silas:message"
 
     # Chat
@@ -49,6 +50,7 @@ class ServerEvent(str, Enum):
     QUEUE_JOINED = "queue:joined"
     QUEUE_POSITION = "queue:position"
     QUEUE_LEFT = "queue:left"
+    QUEUE_TIMEOUT = "queue:timeout"
     SILAS_CONVERSATION_START = "silas:conversation_start"
     SILAS_CONVERSATION_END = "silas:conversation_end"
     SILAS_MESSAGE = "silas:message"

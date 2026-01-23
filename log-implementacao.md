@@ -87,7 +87,7 @@ Ver [bugs.md](bugs.md) para lista de bugs conhecidos.
 |---------|-------|
 | **Branch** | `002-silas-interaction` |
 | **Data de Início** | 23/01/2026 |
-| **Status** | 🔄 Em andamento |
+| **Status** | ✅ Funcional (Falta: Ollama LLM + Sprite Silas) |
 
 ---
 
@@ -97,4 +97,53 @@ Ver [bugs.md](bugs.md) para lista de bugs conhecidos.
 
 #### Planejamento
 - **Início**: 14:30
+
+#### Implementação Silas Core
+- **Horário**: ~15:00 - 18:00
+
+##### Funcionalidades Implementadas:
+1. **SilasQueue Model** - Tabela para gerenciar fila de clientes
+2. **SilasQueueService** - Serviço com lógica de fila, prioridade VIP, timeout
+3. **Silas Zone Detection** - Zona visual no MainBarScene que detecta proximidade
+4. **Interaction Indicator** - Prompt "Press E to call Silas" quando na zona
+5. **Queue System** - Entrada na fila, atualização de posição, saída
+6. **Conversation Panel** - Painel que abre quando conversa começa
+7. **F-Score Personality** - Silas responde com personalidades diferentes:
+   - **Grumpy** (F < 30): "*grumbles* Yeah, yeah... what do you want?"
+   - **Neutral** (30 ≤ F < 70): "Welcome. What can I get you?"
+   - **Friendly** (F ≥ 70): "Hey, my friend! Great to see you again!"
+8. **VIP Priority** - Clientes com F ≥ 70 pulam até 3 posições na fila
+9. **30s Timeout** - Usuários chamados da fila têm 30s para responder
+10. **Queue Shout** - Silas grita a cada 2 min quando fila > 4 pessoas
+11. **silas:accept Event** - Aceitar chamado da fila
+
+##### Erros Encontrados e Resolvidos:
+
+1. **Silas preso como "busy"**
+   - Problema: Estado não resetado após desconexão
+   - Solução: Limpar SilasQueue table e reiniciar backend
+
+2. **Tradução faltando**
+   - Problema: `silas.callPrompt` não existia
+   - Solução: Usar chave correta `game.callSilas`
+
+3. **CORS com Socket.IO**
+   - Problema: Portas do Codespaces precisam ser públicas
+   - Solução: Configurar portas 3000 e 8000 como públicas
+
+##### Arquivos Criados/Modificados:
+- `backend/app/services/silas_service.py` - SilasQueueService completo
+- `backend/app/websocket/handlers.py` - Handlers silas:call, silas:leave, silas:accept, silas:message
+- `backend/app/websocket/events.py` - Eventos QUEUE_TIMEOUT, SILAS_ACCEPT
+- `frontend/src/game/ui/SilasUI.ts` - UI com prompt, queue, conversation, shout
+- `frontend/src/game/scenes/MainBarScene.ts` - Silas zone, listeners, interaction
+- `frontend/src/i18n/en.json` / `pt-BR.json` - Traduções Silas
+
+---
+
+## Próximos Passos
+
+1. **T056** - Criar sprite Silas.ts com animações idle/busy
+2. **T071** - Implementar fallback Ollama para respostas pré-gravadas
+3. **Integração Ollama** - LLM para respostas dinâmicas do Silas
 

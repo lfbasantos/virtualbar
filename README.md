@@ -4,19 +4,19 @@ A virtual 2D bar portal where users interact with Silas, an autonomous AI barten
 
 ## 📊 Implementation Status
 
-> **Current Phase**: User Story 3 - Silas Interaction (In Progress)
+> **Current Phase**: User Story 3 - Silas Interaction (Functional ✅)
 
 | User Story | Status | Description |
 |------------|--------|-------------|
 | **US1** - User Selection & Bar Entry | ✅ Complete | Select character, enter Main Bar |
 | **US2** - Avatar Movement | ✅ Complete | WASD/arrows, click-to-move, real-time sync |
-| **US3** - Silas Interaction & Queue | 🔄 In Progress | Call Silas, queue system, F-Score personality |
+| **US3** - Silas Interaction & Queue | ✅ Functional | Call Silas, queue system, F-Score personality, timeout, shout |
 | **US4** - Speech Bubbles | ⏳ Pending | Ephemeral messages above avatars |
 | **US5** - Private Conversations | ⏳ Pending | Chat panel with message history |
 | **US6** - Self-Service Machines | ⏳ Pending | Coffee, beer, tea machines |
 | **US7** - F-Score System | ⏳ Pending | Behavioral changes, rewards |
 | **US8** - VIP Room Access | ⏳ Pending | Unlock at F-Score 50 |
-| **US9** - Ollama Integration | ⏳ Pending | AI-powered Silas responses |
+| **US9** - Ollama Integration | 🔄 In Progress | AI-powered Silas responses (placeholder responses working) |
 
 ### What's Working Now
 
@@ -25,14 +25,17 @@ A virtual 2D bar portal where users interact with Silas, an autonomous AI barten
 - ✅ Main Bar environment with avatar movement
 - ✅ Real-time multiplayer sync via WebSocket
 - ✅ Silas zone detection ("Press E to call Silas")
-- ✅ Basic conversation panel with F-Score based greetings
+- ✅ Conversation panel with F-Score based greetings
 - ✅ Queue system for multiple users
+- ✅ VIP priority queue jumps (F≥70 skips up to 3 positions)
+- ✅ 30-second timeout for unresponsive queue users
+- ✅ Silas shout every 2 minutes when queue > 4
 
 ### In Development
 
-- 🔄 Silas conversation with AI responses
-- 🔄 Queue timeout (30s to respond)
-- 🔄 VIP priority queue jumps
+- 🔄 Silas sprite with idle/busy animations
+- 🔄 Ollama LLM integration for dynamic responses
+- 🔄 Fallback responses when Ollama unavailable
 
 ## Features
 

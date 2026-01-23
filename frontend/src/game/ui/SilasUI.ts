@@ -119,10 +119,98 @@ export class SilasUI {
    */
   showCalledNotification(timeoutSeconds: number): void {
     const text = I18nService.t('silas.yourTurn', { seconds: timeoutSeconds }) ||
-                 `Your turn! Respond within ${timeoutSeconds}s`;
+                 `Your turn! Press E within ${timeoutSeconds}s!`;
     this.queueText.setText(text);
     this.queueText.setColor('#00ff00');
     this.queueContainer.setVisible(true);
+    
+    // Pulse animation to draw attention
+    this.scene.tweens.add({
+      targets: this.queueContainer,
+      scaleX: 1.1,
+      scaleY: 1.1,
+      duration: 200,
+      yoyo: true,
+      repeat: 3,
+    });
+  }
+
+  /**
+   * Show timeout message when user doesn't respond in time
+   */
+  showTimeoutMessage(): void {
+    const text = I18nService.t('silas.timeout') || 'Too slow! Back to the end of the line.';
+    this.queueText.setText(text);
+    this.queueText.setColor('#ff4444');
+    this.queueContainer.setVisible(true);
+
+    // Auto-hide after 3 seconds
+    this.scene.time.delayedCall(3000, () => {
+      this.hideQueue();
+      this.queueText.setColor('#ffffff');
+    });
+  }
+
+  // Shout container
+  private shoutContainer!: Phaser.GameObjects.Container;
+  private shoutText!: Phaser.GameObjects.Text;
+
+  /**
+   * Show Silas shout when queue is too long
+   */
+  showSilasShout(message: string): void {
+    if (!this.shoutContainer) {
+      this.createShoutBubble();
+    }
+
+    this.shoutText.setText(message);
+    this.shoutContainer.setVisible(true);
+
+    // Shake animation
+    this.scene.tweens.add({
+      targets: this.shoutContainer,
+      x: this.shoutContainer.x - 5,
+      duration: 50,
+      yoyo: true,
+      repeat: 5,
+    });
+
+    // Auto-hide after 5 seconds
+    this.scene.time.delayedCall(5000, () => {
+      this.shoutContainer.setVisible(false);
+    });
+  }
+
+  private createShoutBubble(): void {
+    // Position near Silas zone (top center of screen)
+    this.shoutContainer = this.scene.add.container(
+      this.scene.cameras.main.width / 2,
+      120
+    );
+    this.shoutContainer.setDepth(150);
+    this.shoutContainer.setScrollFactor(0);
+
+    // Speech bubble background
+    const bubbleBg = this.scene.add.rectangle(0, 0, 300, 60, 0xff4444, 0.9);
+    bubbleBg.setStrokeStyle(3, 0xff0000);
+
+    // Shout text
+    this.shoutText = this.scene.add.text(0, 0, '', {
+      fontFamily: 'Arial',
+      fontSize: '16px',
+      color: '#ffffff',
+      fontStyle: 'bold',
+      wordWrap: { width: 280 },
+      align: 'center',
+    }).setOrigin(0.5);
+
+    // Angry emoji
+    const emoji = this.scene.add.text(-130, 0, '😤', {
+      fontSize: '24px',
+    }).setOrigin(0.5);
+
+    this.shoutContainer.add([bubbleBg, this.shoutText, emoji]);
+    this.shoutContainer.setVisible(false);
   }
 
   /**
@@ -248,6 +336,9 @@ export class SilasUI {
     this.queueContainer.destroy();
     if (this.conversationContainer) {
       this.conversationContainer.destroy();
+    }
+    if (this.shoutContainer) {
+      this.shoutContainer.destroy();
     }
   }
 }

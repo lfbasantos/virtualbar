@@ -409,7 +409,86 @@ async def handle_silas_call(sid: str, data: dict) -> dict:
             environment,
         )
 
+        # Start queue warning if queue is getting long
+        queue_size = await SilasQueueService.get_queue_length(db)
+        if queue_size >= SilasQueueService.QUEUE_WARNING_THRESHOLD:
+            async def shout_callback(message: str):
+                await RoomManager.broadcast_to_environment(
+                    ServerEvent.SILAS_SHOUT.value,
+                    {"message": message},
+                    environment,
+                )
+            await SilasQueueService.start_queue_warning(environment, shout_callback)
+
         return {"success": True, "status": "queued", "position": position}
+
+
+@sio.on(ClientEvent.SILAS_ACCEPT.value)
+async def handle_silas_accept(sid: str, data: dict) -> dict:
+    """Handle user accepting Silas queue call."""
+    from app.db.database import async_session_maker
+    from app.services.silas_service import SilasQueueService
+
+    session = get_session(sid)
+    if not session:
+        return {"success": False, "error": "Not authenticated"}
+
+    user_id = UUID(session["user_id"])
+    f_score = session["f_score"]
+    environment = session["environment"]
+
+    # Cancel the timeout since user responded
+    SilasQueueService.cancel_call_timeout(str(user_id))
+
+    # Remove from queue and start conversation
+    async with async_session_maker() as db:
+        was_in_queue = await SilasQueueService.leave_queue(db, user_id)
+        if not was_in_queue:
+            return {"success": False, "error": "Not in queue"}
+
+        # Check queue size to potentially stop shout warning
+        queue_size = await SilasQueueService.get_queue_length(db)
+        if queue_size < SilasQueueService.QUEUE_WARNING_THRESHOLD:
+            SilasQueueService.stop_queue_warning(environment)
+
+    # Start conversation
+    SilasQueueService.set_silas_busy(str(user_id), sid)
+
+    # Determine personality based on F-Score
+    if f_score >= 70:
+        personality = "friendly"
+        greeting = "Hey, my friend! Thanks for waiting. What can I get you?"
+    elif f_score >= 30:
+        personality = "neutral"
+        greeting = "You're up. What'll it be?"
+    else:
+        personality = "grumpy"
+        greeting = "*grumbles* Finally... what do you want?"
+
+    await manager.emit_to_sid(
+        ServerEvent.SILAS_CONVERSATION_START.value,
+        {"personality": personality},
+        sid,
+    )
+
+    import asyncio
+    await asyncio.sleep(0.5)
+
+    await manager.emit_to_sid(
+        ServerEvent.SILAS_MESSAGE.value,
+        {"body": greeting, "is_typing": False},
+        sid,
+    )
+
+    # Broadcast Silas state change
+    await RoomManager.broadcast_to_environment(
+        "silas:state",
+        {"state": "busy", "current_customer_id": str(user_id)},
+        environment,
+        skip_sid=sid,
+    )
+
+    return {"success": True, "status": "conversation_started"}
 
 
 @sio.on(ClientEvent.SILAS_LEAVE.value)
@@ -424,6 +503,9 @@ async def handle_silas_leave(sid: str, data: dict) -> dict:
 
     user_id = UUID(session["user_id"])
     environment = session["environment"]
+
+    # Cancel any pending timeout
+    SilasQueueService.cancel_call_timeout(str(user_id))
 
     # Check if user is current customer
     if SilasQueueService.get_current_customer() == str(user_id):
@@ -547,4 +629,23 @@ async def _call_next_in_queue(db, environment: str) -> None:
             socket_id,
         )
 
-        # TODO: Set up timeout task to remove user if they don't respond
+        # Set up timeout callback
+        async def on_timeout():
+            """Called when user doesn't respond in time."""
+            from app.db.database import async_session_maker
+            async with async_session_maker() as timeout_db:
+                await SilasQueueService.leave_queue(timeout_db, user_id)
+            
+            # Notify user they timed out
+            await manager.emit_to_sid(
+                ServerEvent.QUEUE_TIMEOUT.value,
+                {"message": "You took too long to respond. Please try again."},
+                socket_id,
+            )
+            
+            # Call next in queue
+            async with async_session_maker() as timeout_db:
+                await _call_next_in_queue(timeout_db, environment)
+
+        # Start timeout
+        await SilasQueueService.start_call_timeout(str(user_id), socket_id, on_timeout)

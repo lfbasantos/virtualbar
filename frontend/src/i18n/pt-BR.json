@@ -26,7 +26,8 @@
     "name": "Silas",
     "busy": "Silas está ocupado com outro cliente",
     "queuePosition": "Você é o #{{position}} na fila",
-    "yourTurn": "É a sua vez!",
+    "yourTurn": "Sua vez! Pressione E em {{seconds}}s!",
+    "timeout": "Demorou demais! De volta pro final da fila.",
     "typing": "Silas está digitando...",
     "shout": "Ei! A fila está ficando grande!"
   },
