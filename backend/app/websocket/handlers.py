@@ -156,6 +156,7 @@ async def handle_disconnect(sid: str) -> None:
     """Handle client disconnection."""
     from app.db.database import async_session_maker
     from app.models.session import UserSession
+    from app.services.silas_service import SilasQueueService
     from sqlalchemy import select
 
     session = get_session(sid)
@@ -176,6 +177,16 @@ async def handle_disconnect(sid: str) -> None:
                 user_session.is_online = False
                 user_session.socket_id = None
                 await db.commit()
+
+            # Clean up Silas queue - remove user from queue if present
+            if user_id:
+                await SilasQueueService.leave_queue(db, UUID(user_id))
+                
+                # If user was current customer, free Silas
+                if SilasQueueService.get_current_customer() == user_id:
+                    SilasQueueService.set_silas_busy(None, None)
+                    # Call next in queue
+                    await _call_next_in_queue(db, environment)
 
         # Notify room
         if environment:
@@ -348,6 +359,13 @@ async def handle_silas_call(sid: str, data: dict) -> dict:
     if environment != "main_bar":
         return {"success": False, "error": "Silas is only in the main bar"}
 
+    # First, check if user is already in queue and remove them
+    # (handles orphaned queue entries from disconnects/restarts)
+    async with async_session_maker() as db:
+        existing_position = await SilasQueueService.get_queue_position(db, user_id)
+        if existing_position is not None:
+            await SilasQueueService.leave_queue(db, user_id)
+
     # Check if Silas is free
     if not SilasQueueService.is_silas_busy():
         # Start conversation immediately
@@ -438,7 +456,7 @@ async def handle_silas_accept(sid: str, data: dict) -> dict:
     environment = session["environment"]
 
     # Cancel the timeout since user responded
-    SilasQueueService.cancel_call_timeout(str(user_id))
+    SilasQueueService.cancel_call_timeout()
 
     # Remove from queue and start conversation
     async with async_session_maker() as db:
@@ -505,7 +523,7 @@ async def handle_silas_leave(sid: str, data: dict) -> dict:
     environment = session["environment"]
 
     # Cancel any pending timeout
-    SilasQueueService.cancel_call_timeout(str(user_id))
+    SilasQueueService.cancel_call_timeout()
 
     # Check if user is current customer
     if SilasQueueService.get_current_customer() == str(user_id):

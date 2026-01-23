@@ -4,14 +4,14 @@ A virtual 2D bar portal where users interact with Silas, an autonomous AI barten
 
 ## 📊 Implementation Status
 
-> **Current Phase**: User Story 3 - Silas Interaction (Functional ✅)
+> **Current Phase**: User Story 4 - Speech Bubbles (Complete ✅)
 
 | User Story | Status | Description |
 |------------|--------|-------------|
 | **US1** - User Selection & Bar Entry | ✅ Complete | Select character, enter Main Bar |
 | **US2** - Avatar Movement | ✅ Complete | WASD/arrows, click-to-move, real-time sync |
-| **US3** - Silas Interaction & Queue | ✅ Functional | Call Silas, queue system, F-Score personality, timeout, shout |
-| **US4** - Speech Bubbles | ⏳ Pending | Ephemeral messages above avatars |
+| **US3** - Silas Interaction & Queue | ✅ Complete | Call Silas, queue system, F-Score personality, timeout, shout |
+| **US4** - Speech Bubbles | ✅ Complete | Press T to chat, ephemeral bubbles with fade-out |
 | **US5** - Private Conversations | ⏳ Pending | Chat panel with message history |
 | **US6** - Self-Service Machines | ⏳ Pending | Coffee, beer, tea machines |
 | **US7** - F-Score System | ⏳ Pending | Behavioral changes, rewards |
@@ -30,12 +30,14 @@ A virtual 2D bar portal where users interact with Silas, an autonomous AI barten
 - ✅ VIP priority queue jumps (F≥70 skips up to 3 positions)
 - ✅ 30-second timeout for unresponsive queue users
 - ✅ Silas shout every 2 minutes when queue > 4
+- ✅ Speech bubbles (Press T to chat, max 60 chars)
+- ✅ Silas reactive comments on machine use
 
 ### In Development
 
 - 🔄 Silas sprite with idle/busy animations
 - 🔄 Ollama LLM integration for dynamic responses
-- 🔄 Fallback responses when Ollama unavailable
+- 🔄 Self-service machines (coffee, beer, tea)
 
 ## Features
 

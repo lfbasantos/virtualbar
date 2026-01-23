@@ -170,13 +170,13 @@
 
 ### Implementation for User Story 4
 
-- [ ] T073 [P] [US4] Create SpeechBubble component in `frontend/src/game/ui/SpeechBubble.ts`
-- [ ] T074 [US4] Implement bubble:send WebSocket event handler in `backend/app/websocket/handlers.py`
-- [ ] T075 [US4] Validate bubble message length (max 60 chars), return bubble:error if exceeded
-- [ ] T076 [US4] Broadcast bubble:show event to environment room
-- [ ] T077 [US4] Display speech bubble above avatar with fade-out (5-8 seconds)
-- [ ] T078 [US4] Create bubble input UI in MainBarScene
-- [ ] T079 [US4] Implement Silas reactive bubbles on machine use observation
+- [X] T073 [P] [US4] Create SpeechBubble component in `frontend/src/game/ui/SpeechBubble.ts`
+- [X] T074 [US4] Implement bubble:send WebSocket event handler in `backend/app/websocket/handlers.py`
+- [X] T075 [US4] Validate bubble message length (max 60 chars), return bubble:error if exceeded
+- [X] T076 [US4] Broadcast bubble:show event to environment room
+- [X] T077 [US4] Display speech bubble above avatar with fade-out (5-8 seconds)
+- [X] T078 [US4] Create bubble input UI in MainBarScene
+- [X] T079 [US4] Implement Silas reactive bubbles on machine use observation
 
 **Checkpoint**: User Story 4 complete - speech bubbles work
 

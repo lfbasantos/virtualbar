@@ -262,3 +262,82 @@ class SilasQueueService:
         if cls._queue_warning_task:
             cls._queue_warning_task.cancel()
             cls._queue_warning_task = None
+
+
+class SilasReactionService:
+    """Service for Silas reactive comments on user actions."""
+
+    # Reactions based on machine type and F-Score
+    REACTIONS = {
+        "coffee": {
+            "grumpy": [
+                "Coffee? At this hour? *rolls eyes*",
+                "Another caffeine addict...",
+                "Don't spill it on my floor.",
+            ],
+            "neutral": [
+                "Good choice, the coffee is fresh.",
+                "Enjoy your coffee.",
+            ],
+            "friendly": [
+                "Ah, great taste! That's my favorite blend!",
+                "Coffee lover, eh? I like you already!",
+            ],
+        },
+        "beer": {
+            "grumpy": [
+                "*grunts* Another one...",
+                "Don't drink too much.",
+                "Try not to make a mess.",
+            ],
+            "neutral": [
+                "Cheers.",
+                "Good selection.",
+            ],
+            "friendly": [
+                "Excellent choice, my friend! That's a fine brew!",
+                "Now you're talking! Enjoy!",
+            ],
+        },
+        "tea": {
+            "grumpy": [
+                "Tea? This is a bar, not a tea house.",
+                "*sighs* Fine, whatever.",
+            ],
+            "neutral": [
+                "Tea it is.",
+                "Interesting choice.",
+            ],
+            "friendly": [
+                "Tea? A person of culture! Enjoy!",
+                "Ah, taking it easy tonight? Smart choice!",
+            ],
+        },
+    }
+
+    @classmethod
+    def get_reaction(cls, machine_type: str, f_score: int) -> str:
+        """Get a random reaction based on machine type and F-Score."""
+        import random
+
+        # Determine personality
+        if f_score >= 70:
+            personality = "friendly"
+        elif f_score >= 30:
+            personality = "neutral"
+        else:
+            personality = "grumpy"
+
+        reactions = cls.REACTIONS.get(machine_type, {}).get(personality, [])
+        
+        if not reactions:
+            return ""
+        
+        return random.choice(reactions)
+
+    @classmethod
+    def should_react(cls) -> bool:
+        """Determine if Silas should react (random chance)."""
+        import random
+        # 40% chance to react when not busy
+        return random.random() < 0.4 and not SilasQueueService.is_silas_busy()
