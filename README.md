@@ -2,6 +2,38 @@
 
 A virtual 2D bar portal where users interact with Silas, an autonomous AI bartender powered by local Ollama LLM.
 
+## 📊 Implementation Status
+
+> **Current Phase**: User Story 3 - Silas Interaction (In Progress)
+
+| User Story | Status | Description |
+|------------|--------|-------------|
+| **US1** - User Selection & Bar Entry | ✅ Complete | Select character, enter Main Bar |
+| **US2** - Avatar Movement | ✅ Complete | WASD/arrows, click-to-move, real-time sync |
+| **US3** - Silas Interaction & Queue | 🔄 In Progress | Call Silas, queue system, F-Score personality |
+| **US4** - Speech Bubbles | ⏳ Pending | Ephemeral messages above avatars |
+| **US5** - Private Conversations | ⏳ Pending | Chat panel with message history |
+| **US6** - Self-Service Machines | ⏳ Pending | Coffee, beer, tea machines |
+| **US7** - F-Score System | ⏳ Pending | Behavioral changes, rewards |
+| **US8** - VIP Room Access | ⏳ Pending | Unlock at F-Score 50 |
+| **US9** - Ollama Integration | ⏳ Pending | AI-powered Silas responses |
+
+### What's Working Now
+
+- ✅ Character selection screen with 4 users
+- ✅ Language selector (EN/PT-BR)
+- ✅ Main Bar environment with avatar movement
+- ✅ Real-time multiplayer sync via WebSocket
+- ✅ Silas zone detection ("Press E to call Silas")
+- ✅ Basic conversation panel with F-Score based greetings
+- ✅ Queue system for multiple users
+
+### In Development
+
+- 🔄 Silas conversation with AI responses
+- 🔄 Queue timeout (30s to respond)
+- 🔄 VIP priority queue jumps
+
 ## Features
 
 - 🎮 **2D Bar Environment**: Navigate a virtual bar using keyboard (WASD/arrows) or click-to-move
