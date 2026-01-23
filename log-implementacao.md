@@ -147,3 +147,51 @@ Ver [bugs.md](bugs.md) para lista de bugs conhecidos.
 2. **T071** - Implementar fallback Ollama para respostas pré-gravadas
 3. **Integração Ollama** - LLM para respostas dinâmicas do Silas
 
+---
+
+# User Story 4 - Ephemeral Speech Bubbles
+
+## Resumo
+
+| Métrica | Valor |
+|---------|-------|
+| **Branch** | `003-speech-bubbles` |
+| **Data de Início** | 23/01/2026 |
+| **Status** | ✅ Completo |
+
+---
+
+## Timeline
+
+### 23/01/2026
+
+#### Implementação Speech Bubbles
+- **Horário**: ~18:00
+
+##### Funcionalidades Implementadas:
+1. **SpeechBubble Component** - Componente visual com fade-out animado
+2. **Chat Input** - Tecla T abre input, Enter envia, ESC fecha
+3. **Validação 60 chars** - Backend rejeita mensagens muito longas
+4. **Broadcast bubble:show** - Mensagem visível para todos no ambiente
+5. **Bubble Tracking** - Sistema gerencia múltiplos bubbles por usuário
+6. **Silas Reactions** - SilasReactionService com comentários reativos por máquina
+
+##### Arquivos Criados/Modificados:
+- `frontend/src/game/ui/SpeechBubble.ts` - Componente SpeechBubble
+- `frontend/src/game/scenes/MainBarScene.ts` - Chat input, listeners, bubble display
+- `backend/app/services/silas_service.py` - SilasReactionService
+- `backend/app/websocket/events.py` - SILAS_REACT event
+
+##### Fluxo:
+1. Usuário pressiona T → Input aparece na tela
+2. Digita mensagem (max 60 chars) → Enter para enviar
+3. Backend valida e faz broadcast → Todos veem o bubble
+4. Bubble aparece acima do avatar com animação pop-in
+5. Após 5-6 segundos, fade-out e destruição automática
+
+---
+
+## Próximos Passos
+
+1. **US5** - Private Conversations (painel de chat persistente)
+2. **US6** - Self-Service Machines (café, cerveja, chá)

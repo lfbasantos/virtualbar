@@ -8,6 +8,7 @@ import { I18nService } from '../../services/I18nService';
 import { config } from '../../config';
 import { Avatar } from '../sprites/Avatar';
 import { SilasUI } from '../ui/SilasUI';
+import { SpeechBubble } from '../ui/SpeechBubble';
 
 interface SceneData {
   user: User;
@@ -51,6 +52,11 @@ export class MainBarScene extends Phaser.Scene {
   private isInQueue = false;
   private isInConversation = false;
   private isBeingCalled = false;
+
+  // Speech bubbles
+  private speechBubbles: Map<string, SpeechBubble> = new Map();
+  private chatInput!: HTMLInputElement;
+  private isChatOpen = false;
 
   constructor() {
     super({ key: 'MainBarScene' });
@@ -197,17 +203,111 @@ export class MainBarScene extends Phaser.Scene {
     this.eKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.eKey.on('down', () => this.handleInteraction());
 
-    // ESC key to close conversation
+    // ESC key to close conversation or chat
     const escKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
-    escKey.on('down', () => this.closeConversation());
+    escKey.on('down', () => {
+      if (this.isChatOpen) {
+        this.closeChatInput();
+      } else {
+        this.closeConversation();
+      }
+    });
+
+    // T key to open chat
+    const tKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.T);
+    tKey.on('down', () => {
+      if (!this.isChatOpen && !this.isInConversation) {
+        this.openChatInput();
+      }
+    });
+
+    // ENTER key to send chat
+    const enterKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+    enterKey.on('down', () => {
+      if (this.isChatOpen) {
+        this.sendChatMessage();
+      }
+    });
 
     // Click-to-move
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.leftButtonDown()) {
+      if (pointer.leftButtonDown() && !this.isChatOpen) {
         const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         this.playerAvatar.moveToPosition(worldPoint.x, worldPoint.y);
       }
     });
+
+    // Create chat input element
+    this.createChatInput();
+  }
+
+  private createChatInput(): void {
+    // Create HTML input element for chat
+    this.chatInput = document.createElement('input');
+    this.chatInput.type = 'text';
+    this.chatInput.maxLength = 60;
+    this.chatInput.placeholder = I18nService.t('chat.placeholder') || 'Type a message... (max 60)';
+    this.chatInput.style.cssText = `
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 400px;
+      padding: 12px 16px;
+      font-size: 16px;
+      font-family: Arial, sans-serif;
+      border: 2px solid #ffd700;
+      border-radius: 8px;
+      background: rgba(26, 26, 46, 0.95);
+      color: #ffffff;
+      outline: none;
+      display: none;
+      z-index: 1000;
+    `;
+    
+    // Prevent game input while typing
+    this.chatInput.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') {
+        this.sendChatMessage();
+      } else if (e.key === 'Escape') {
+        this.closeChatInput();
+      }
+    });
+
+    document.body.appendChild(this.chatInput);
+  }
+
+  private openChatInput(): void {
+    if (this.isChatOpen) return;
+    
+    this.isChatOpen = true;
+    this.chatInput.style.display = 'block';
+    this.chatInput.focus();
+    
+    // Disable game keyboard input
+    this.input.keyboard!.enabled = false;
+  }
+
+  private closeChatInput(): void {
+    if (!this.isChatOpen) return;
+    
+    this.isChatOpen = false;
+    this.chatInput.style.display = 'none';
+    this.chatInput.value = '';
+    
+    // Re-enable game keyboard input
+    this.input.keyboard!.enabled = true;
+  }
+
+  private sendChatMessage(): void {
+    const message = this.chatInput.value.trim();
+    
+    if (message && this.isConnected) {
+      SocketService.emit('bubble:send', { message });
+    }
+    
+    this.closeChatInput();
   }
 
   private closeConversation(): void {
@@ -267,7 +367,7 @@ export class MainBarScene extends Phaser.Scene {
   }
 
   private createHUD(): void {
-    const { width } = this.cameras.main;
+    const { width, height } = this.cameras.main;
 
     // F-Score display
     const fscoreContainer = this.add.container(width - 100, 30).setScrollFactor(0);
@@ -290,6 +390,13 @@ export class MainBarScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     fscoreContainer.add([fscoreBg, fscoreLabel, fscoreValue]);
+
+    // Chat hint
+    const chatHint = this.add.text(width / 2, height - 60, 'Press T to chat', {
+      fontFamily: 'Arial',
+      fontSize: '12px',
+      color: '#888888',
+    }).setOrigin(0.5).setScrollFactor(0).setAlpha(0.7);
   }
 
   private async connectWebSocket(): Promise<void> {
@@ -343,8 +450,70 @@ export class MainBarScene extends Phaser.Scene {
       this.updateOtherPlayerPosition(move);
     });
 
+    // Speech bubble events
+    this.setupBubbleListeners();
+
     // Silas events
     this.setupSilasListeners();
+  }
+
+  private setupBubbleListeners(): void {
+    // Show speech bubble
+    SocketService.on('bubble:show', (data: unknown) => {
+      const { user_id, message, duration } = data as { 
+        user_id: string; 
+        message: string; 
+        duration: number;
+      };
+      this.showSpeechBubble(user_id, message, duration);
+    });
+
+    // Bubble error
+    SocketService.on('bubble:error', (data: unknown) => {
+      const { message } = data as { code: string; message: string };
+      console.warn('Bubble error:', message);
+      // Could show a toast notification here
+    });
+  }
+
+  private showSpeechBubble(userId: string, message: string, duration: number): void {
+    // Remove existing bubble for this user
+    const existingBubble = this.speechBubbles.get(userId);
+    if (existingBubble) {
+      existingBubble.destroy();
+      this.speechBubbles.delete(userId);
+    }
+
+    // Find avatar position
+    let x: number, y: number;
+    
+    if (userId === this.currentUser.id) {
+      x = this.playerAvatar.sprite.x;
+      y = this.playerAvatar.sprite.y - 50; // Above avatar
+    } else {
+      const otherAvatar = this.otherPlayers.get(userId);
+      if (!otherAvatar) return;
+      x = otherAvatar.sprite.x;
+      y = otherAvatar.sprite.y - 50;
+    }
+
+    // Create new bubble
+    const bubble = new SpeechBubble({
+      scene: this,
+      x,
+      y,
+      text: message,
+      duration,
+    });
+
+    this.speechBubbles.set(userId, bubble);
+
+    // Clean up when bubble is destroyed
+    this.time.delayedCall(duration + 1500, () => {
+      if (this.speechBubbles.get(userId) === bubble) {
+        this.speechBubbles.delete(userId);
+      }
+    });
   }
 
   private setupSilasListeners(): void {
@@ -423,6 +592,33 @@ export class MainBarScene extends Phaser.Scene {
       this.silasUI.showTyping(is_typing);
       console.log(`Silas is typing: ${is_typing}`);
     });
+
+    // Silas reactive comment (when user uses a machine)
+    SocketService.on('silas:react', (data: unknown) => {
+      const { message } = data as { message: string };
+      // Show as a speech bubble above Silas (at Silas zone position)
+      this.showSilasBubble(message);
+    });
+  }
+
+  private showSilasBubble(message: string): void {
+    // Remove existing Silas bubble
+    const existingBubble = this.speechBubbles.get('silas');
+    if (existingBubble) {
+      existingBubble.destroy();
+      this.speechBubbles.delete('silas');
+    }
+
+    // Create bubble at Silas position
+    const bubble = new SpeechBubble({
+      scene: this,
+      x: SILAS_ZONE.x + SILAS_ZONE.width / 2,
+      y: SILAS_ZONE.y + 20, // Above Silas sprite
+      text: message,
+      duration: 4000,
+    });
+
+    this.speechBubbles.set('silas', bubble);
   }
 
   private addOtherPlayer(player: PlayerData): void {
@@ -543,5 +739,14 @@ export class MainBarScene extends Phaser.Scene {
     this.silasUI?.destroy();
     this.otherPlayers.forEach((avatar) => avatar.destroy());
     this.otherPlayers.clear();
+    
+    // Clean up speech bubbles
+    this.speechBubbles.forEach((bubble) => bubble.destroy());
+    this.speechBubbles.clear();
+    
+    // Remove chat input from DOM
+    if (this.chatInput && this.chatInput.parentNode) {
+      this.chatInput.parentNode.removeChild(this.chatInput);
+    }
   }
 }

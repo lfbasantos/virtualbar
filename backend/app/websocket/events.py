@@ -56,6 +56,7 @@ class ServerEvent(str, Enum):
     SILAS_MESSAGE = "silas:message"
     SILAS_TYPING = "silas:typing"
     SILAS_SHOUT = "silas:shout"
+    SILAS_REACT = "silas:react"  # Silas reacts to machine use
 
     # Chat
     BUBBLE_SHOW = "bubble:show"
