@@ -276,6 +276,12 @@ export class MainBarScene extends Phaser.Scene {
 
     // Update pathfinding movement
     this.playerAvatar.updatePathfinding(delta);
+
+    // Update avatar (sync name label position)
+    this.playerAvatar.update();
+
+    // Update other players
+    this.otherPlayers.forEach((avatar) => avatar.update());
   }
 
   private getFScoreColorHex(score: number): string {

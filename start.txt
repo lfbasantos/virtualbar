@@ -13,8 +13,14 @@
 
 
 -- Validation
-23/01/2026 - 09:55
+23/01/2026 - 09:55 - 11:15
 -- Erro: Confusão de URLs entre o codespaces e o localhost.
 -- Erro: Socket.Io não encontrando host
 -- Erro: CORS policy
 -- Erro: WebSocket authentication failed (O problema era lazy loading em código assíncrono. O SQLAlchemy estava tentando carregar a relação user_session.environment de forma lazy, mas em contexto async isso não funciona (causa o erro greenlet_spawn).)
+
+-- MVP Ok! 
+-- Tempo total até MVP: 3h 19m
+
+
+-- Bug: Quando movimenta via Mouse, o 
