@@ -7,6 +7,7 @@ import { SocketService } from '../../services/SocketService';
 import { I18nService } from '../../services/I18nService';
 import { config } from '../../config';
 import { Avatar } from '../sprites/Avatar';
+import { SilasUI } from '../ui/SilasUI';
 
 interface SceneData {
   user: User;
@@ -21,6 +22,14 @@ interface PlayerData {
   position_y: number;
 }
 
+// Silas zone configuration
+const SILAS_ZONE = {
+  x: 300,
+  y: 100,
+  width: 200,
+  height: 100,
+};
+
 export class MainBarScene extends Phaser.Scene {
   private currentUser!: User;
   private session!: Session;
@@ -28,11 +37,19 @@ export class MainBarScene extends Phaser.Scene {
   private otherPlayers: Map<string, Avatar> = new Map();
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasdKeys!: { W: Phaser.Input.Keyboard.Key; A: Phaser.Input.Keyboard.Key; S: Phaser.Input.Keyboard.Key; D: Phaser.Input.Keyboard.Key };
+  private eKey!: Phaser.Input.Keyboard.Key;
   private isConnected = false;
 
   // Movement throttling
   private lastMoveEmit = 0;
   private moveThrottleMs = 50;
+
+  // Silas interaction
+  private silasUI!: SilasUI;
+  private silasZone!: Phaser.GameObjects.Zone;
+  private isInSilasZone = false;
+  private isInQueue = false;
+  private isInConversation = false;
 
   constructor() {
     super({ key: 'MainBarScene' });
@@ -48,6 +65,9 @@ export class MainBarScene extends Phaser.Scene {
 
     // Create floor
     this.createFloor();
+
+    // Create Silas zone
+    this.createSilasZone();
 
     // Create player avatar
     this.playerAvatar = new Avatar(
@@ -70,6 +90,13 @@ export class MainBarScene extends Phaser.Scene {
 
     // Create HUD
     this.createHUD();
+
+    // Create Silas UI
+    this.silasUI = new SilasUI({
+      scene: this,
+      x: width / 2,
+      y: height - 80,
+    });
 
     // Connect to WebSocket
     this.connectWebSocket();
@@ -104,6 +131,55 @@ export class MainBarScene extends Phaser.Scene {
     }
   }
 
+  private createSilasZone(): void {
+    // Create visual indicator for Silas zone (debug)
+    if (config.debug) {
+      const zoneRect = this.add.rectangle(
+        SILAS_ZONE.x + SILAS_ZONE.width / 2,
+        SILAS_ZONE.y + SILAS_ZONE.height / 2,
+        SILAS_ZONE.width,
+        SILAS_ZONE.height,
+        0xffd700,
+        0.2
+      );
+      zoneRect.setStrokeStyle(2, 0xffd700, 0.5);
+    }
+
+    // Create physics zone for Silas interaction
+    this.silasZone = this.add.zone(
+      SILAS_ZONE.x + SILAS_ZONE.width / 2,
+      SILAS_ZONE.y + SILAS_ZONE.height / 2,
+      SILAS_ZONE.width,
+      SILAS_ZONE.height
+    );
+    this.physics.world.enable(this.silasZone, Phaser.Physics.Arcade.STATIC_BODY);
+
+    // Add Silas sprite (placeholder)
+    const silas = this.add.rectangle(
+      SILAS_ZONE.x + SILAS_ZONE.width / 2,
+      SILAS_ZONE.y + 20,
+      40,
+      60,
+      0x8b4513
+    );
+    silas.setStrokeStyle(2, 0x654321);
+
+    // Silas name
+    this.add.text(
+      SILAS_ZONE.x + SILAS_ZONE.width / 2,
+      SILAS_ZONE.y - 10,
+      'Silas',
+      {
+        fontFamily: 'Arial',
+        fontSize: '14px',
+        color: '#ffd700',
+        fontStyle: 'bold',
+        stroke: '#000000',
+        strokeThickness: 2,
+      }
+    ).setOrigin(0.5);
+  }
+
   private setupInput(): void {
     // Cursor keys (arrows)
     this.cursors = this.input.keyboard!.createCursorKeys();
@@ -116,11 +192,55 @@ export class MainBarScene extends Phaser.Scene {
       D: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D),
     };
 
+    // E key for interaction
+    this.eKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.eKey.on('down', () => this.handleInteraction());
+
+    // ESC key to close conversation
+    const escKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    escKey.on('down', () => this.closeConversation());
+
     // Click-to-move
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (pointer.leftButtonDown()) {
         const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         this.playerAvatar.moveToPosition(worldPoint.x, worldPoint.y);
+      }
+    });
+  }
+
+  private closeConversation(): void {
+    if (this.isInConversation) {
+      SocketService.emit('silas:leave', {});
+      this.isInConversation = false;
+      this.silasUI.hideConversation();
+      if (this.isInSilasZone) {
+        this.silasUI.showPrompt();
+      }
+    }
+  }
+
+  private handleInteraction(): void {
+    // Check if in Silas zone
+    if (this.isInSilasZone && !this.isInConversation) {
+      this.callSilas();
+    }
+  }
+
+  private async callSilas(): Promise<void> {
+    if (!this.isConnected) return;
+
+    SocketService.emit('silas:call', {}, (response: { success: boolean; status?: string; position?: number }) => {
+      if (response.success) {
+        if (response.status === 'conversation_started') {
+          this.isInConversation = true;
+          this.silasUI.hidePrompt();
+          // TODO: Open conversation panel
+          console.log('Conversation with Silas started!');
+        } else if (response.status === 'queued') {
+          this.isInQueue = true;
+          console.log(`Added to queue at position ${response.position}`);
+        }
       }
     });
   }
@@ -200,6 +320,73 @@ export class MainBarScene extends Phaser.Scene {
     SocketService.on('player:move', (data: unknown) => {
       const move = data as PlayerData & { direction: string };
       this.updateOtherPlayerPosition(move);
+    });
+
+    // Silas events
+    this.setupSilasListeners();
+  }
+
+  private setupSilasListeners(): void {
+    // Queue joined
+    SocketService.on('queue:joined', (data: unknown) => {
+      const { position, has_priority } = data as { position: number; has_priority: boolean };
+      this.isInQueue = true;
+      this.silasUI.showQueuePosition(position, has_priority);
+      this.silasUI.hidePrompt();
+    });
+
+    // Queue position update
+    SocketService.on('queue:update', (data: unknown) => {
+      const { position } = data as { position: number };
+      if (this.isInQueue) {
+        this.silasUI.updateQueuePosition(position);
+      }
+    });
+
+    // Queue left
+    SocketService.on('queue:left', () => {
+      this.isInQueue = false;
+      this.silasUI.hideQueue();
+    });
+
+    // Called to front
+    SocketService.on('queue:called', (data: unknown) => {
+      const { timeout_seconds } = data as { timeout_seconds: number };
+      this.silasUI.showCalledNotification(timeout_seconds);
+    });
+
+    // Conversation started
+    SocketService.on('silas:conversation_start', (data: unknown) => {
+      const { personality } = data as { personality: string };
+      this.isInConversation = true;
+      this.isInQueue = false;
+      this.silasUI.hideQueue();
+      this.silasUI.hidePrompt();
+      this.silasUI.showConversation(personality);
+      console.log(`Silas conversation started with ${personality} personality`);
+    });
+
+    // Conversation ended
+    SocketService.on('silas:conversation_end', () => {
+      this.isInConversation = false;
+      this.silasUI.hideConversation();
+      if (this.isInSilasZone) {
+        this.silasUI.showPrompt();
+      }
+    });
+
+    // Silas message
+    SocketService.on('silas:message', (data: unknown) => {
+      const { body } = data as { body: string; is_typing: boolean };
+      this.silasUI.addMessage('Silas', body);
+      console.log(`Silas says: ${body}`);
+    });
+
+    // Silas typing
+    SocketService.on('silas:typing', (data: unknown) => {
+      const { is_typing } = data as { is_typing: boolean };
+      this.silasUI.showTyping(is_typing);
+      console.log(`Silas is typing: ${is_typing}`);
     });
   }
 
@@ -282,6 +469,32 @@ export class MainBarScene extends Phaser.Scene {
 
     // Update other players
     this.otherPlayers.forEach((avatar) => avatar.update());
+
+    // Check Silas zone overlap
+    this.checkSilasZone();
+  }
+
+  private checkSilasZone(): void {
+    const playerX = this.playerAvatar.x;
+    const playerY = this.playerAvatar.y;
+
+    const inZone =
+      playerX >= SILAS_ZONE.x &&
+      playerX <= SILAS_ZONE.x + SILAS_ZONE.width &&
+      playerY >= SILAS_ZONE.y &&
+      playerY <= SILAS_ZONE.y + SILAS_ZONE.height;
+
+    if (inZone && !this.isInSilasZone) {
+      // Entered Silas zone
+      this.isInSilasZone = true;
+      if (!this.isInConversation && !this.isInQueue) {
+        this.silasUI.showPrompt();
+      }
+    } else if (!inZone && this.isInSilasZone) {
+      // Left Silas zone
+      this.isInSilasZone = false;
+      this.silasUI.hidePrompt();
+    }
   }
 
   private getFScoreColorHex(score: number): string {
@@ -292,6 +505,7 @@ export class MainBarScene extends Phaser.Scene {
 
   shutdown(): void {
     SocketService.disconnect();
+    this.silasUI?.destroy();
     this.otherPlayers.forEach((avatar) => avatar.destroy());
     this.otherPlayers.clear();
   }

@@ -324,3 +324,227 @@ async def handle_bubble_send(sid: str, data: dict) -> None:
         },
         environment,
     )
+
+
+# ============================================
+# Silas Interaction Handlers
+# ============================================
+
+@sio.on(ClientEvent.SILAS_CALL.value)
+async def handle_silas_call(sid: str, data: dict) -> dict:
+    """Handle user calling Silas."""
+    from app.db.database import async_session_maker
+    from app.services.silas_service import SilasQueueService
+
+    session = get_session(sid)
+    if not session:
+        return {"success": False, "error": "Not authenticated"}
+
+    user_id = UUID(session["user_id"])
+    f_score = session["f_score"]
+    environment = session["environment"]
+
+    # Only works in main_bar
+    if environment != "main_bar":
+        return {"success": False, "error": "Silas is only in the main bar"}
+
+    # Check if Silas is free
+    if not SilasQueueService.is_silas_busy():
+        # Start conversation immediately
+        SilasQueueService.set_silas_busy(str(user_id), sid)
+
+        # Determine personality based on F-Score
+        if f_score >= 70:
+            personality = "friendly"
+            greeting = "Hey, my friend! Great to see you again! What can I get you today?"
+        elif f_score >= 30:
+            personality = "neutral"
+            greeting = "Welcome. What can I get you?"
+        else:
+            personality = "grumpy"
+            greeting = "*grumbles* Yeah, yeah... what do you want?"
+
+        await manager.emit_to_sid(
+            ServerEvent.SILAS_CONVERSATION_START.value,
+            {"personality": personality},
+            sid,
+        )
+
+        # Send initial greeting after a short delay
+        import asyncio
+        await asyncio.sleep(0.5)
+        
+        await manager.emit_to_sid(
+            ServerEvent.SILAS_MESSAGE.value,
+            {"body": greeting, "is_typing": False},
+            sid,
+        )
+
+        # Broadcast Silas state change
+        await RoomManager.broadcast_to_environment(
+            "silas:state",
+            {"state": "busy", "current_customer_id": str(user_id)},
+            environment,
+            skip_sid=sid,
+        )
+
+        return {"success": True, "status": "conversation_started"}
+    else:
+        # Add to queue
+        async with async_session_maker() as db:
+            position, has_priority = await SilasQueueService.join_queue(
+                db, user_id, f_score
+            )
+
+        await manager.emit_to_sid(
+            ServerEvent.QUEUE_JOINED.value,
+            {"position": position, "has_priority": has_priority},
+            sid,
+        )
+
+        # Broadcast queue update
+        await RoomManager.broadcast_to_environment(
+            "queue:update",
+            {"user_id": str(user_id), "position": position},
+            environment,
+        )
+
+        return {"success": True, "status": "queued", "position": position}
+
+
+@sio.on(ClientEvent.SILAS_LEAVE.value)
+async def handle_silas_leave(sid: str, data: dict) -> dict:
+    """Handle user leaving Silas interaction or queue."""
+    from app.db.database import async_session_maker
+    from app.services.silas_service import SilasQueueService
+
+    session = get_session(sid)
+    if not session:
+        return {"success": False, "error": "Not authenticated"}
+
+    user_id = UUID(session["user_id"])
+    environment = session["environment"]
+
+    # Check if user is current customer
+    if SilasQueueService.get_current_customer() == str(user_id):
+        # End conversation
+        SilasQueueService.set_silas_busy(None, None)
+
+        await manager.emit_to_sid(
+            ServerEvent.SILAS_CONVERSATION_END.value,
+            {},
+            sid,
+        )
+
+        # Broadcast Silas state change
+        await RoomManager.broadcast_to_environment(
+            "silas:state",
+            {"state": "idle"},
+            environment,
+        )
+
+        # Call next in queue
+        async with async_session_maker() as db:
+            await _call_next_in_queue(db, environment)
+
+        return {"success": True, "status": "conversation_ended"}
+    else:
+        # Remove from queue
+        async with async_session_maker() as db:
+            was_in_queue = await SilasQueueService.leave_queue(db, user_id)
+
+        if was_in_queue:
+            await manager.emit_to_sid(
+                ServerEvent.QUEUE_LEFT.value,
+                {},
+                sid,
+            )
+            return {"success": True, "status": "left_queue"}
+
+        return {"success": False, "error": "Not in queue or conversation"}
+
+
+@sio.on(ClientEvent.SILAS_MESSAGE.value)
+async def handle_silas_message(sid: str, data: dict) -> None:
+    """Handle message sent to Silas during conversation."""
+    from app.services.silas_service import SilasQueueService
+
+    session = get_session(sid)
+    if not session:
+        return
+
+    user_id = session["user_id"]
+
+    # Verify user is current customer
+    if SilasQueueService.get_current_customer() != user_id:
+        await manager.emit_to_sid(
+            ServerEvent.AUTH_ERROR.value,
+            {"code": "NOT_IN_CONVERSATION", "message": "You are not talking to Silas"},
+            sid,
+        )
+        return
+
+    message = data.get("message", "")
+    if not message.strip():
+        return
+
+    # TODO: Integrate with Ollama LLM for AI responses
+    # For now, send a placeholder response based on F-Score
+    f_score = session["f_score"]
+
+    if f_score >= 70:
+        response = "Ah, my friend! What can I get for you today? The usual?"
+    elif f_score >= 30:
+        response = "What do you want?"
+    else:
+        response = "*grumbles* Yeah, yeah... what is it?"
+
+    # Send Silas typing indicator
+    await manager.emit_to_sid(
+        ServerEvent.SILAS_TYPING.value,
+        {"is_typing": True},
+        sid,
+    )
+
+    # Simulate typing delay
+    import asyncio
+    await asyncio.sleep(1)
+
+    # Send response
+    await manager.emit_to_sid(
+        ServerEvent.SILAS_MESSAGE.value,
+        {"body": response, "is_typing": False},
+        sid,
+    )
+
+
+async def _call_next_in_queue(db, environment: str) -> None:
+    """Call the next person in queue."""
+    from app.services.silas_service import SilasQueueService
+
+    next_customer = await SilasQueueService.get_next_in_queue(db)
+
+    if next_customer:
+        user_id, socket_id = next_customer
+
+        # Update called_at timestamp
+        from app.models.session import SilasQueue
+        from sqlalchemy import select
+
+        result = await db.execute(
+            select(SilasQueue).where(SilasQueue.user_id == user_id)
+        )
+        queue_entry = result.scalar_one_or_none()
+        if queue_entry:
+            from datetime import datetime
+            queue_entry.called_at = datetime.utcnow()
+            await db.commit()
+
+        # Notify user they're being called
+        await manager.emit_to_sid(
+            "queue:called",
+            {"timeout_seconds": SilasQueueService.CALL_TIMEOUT_SECONDS},
+            socket_id,
+        )
+
+        # TODO: Set up timeout task to remove user if they don't respond

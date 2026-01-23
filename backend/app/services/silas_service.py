@@ -1,0 +1,201 @@
+"""Silas queue service for managing bartender interactions."""
+import asyncio
+from datetime import datetime, timedelta
+from typing import Optional
+from uuid import UUID
+
+from sqlalchemy import select, delete, func
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.session import SilasQueue
+from app.models.user import User
+
+
+class SilasQueueService:
+    """Service for managing Silas interaction queue."""
+
+    # Silas state
+    _current_customer_id: Optional[str] = None
+    _current_customer_socket: Optional[str] = None
+    _is_busy: bool = False
+    _queue_warning_task: Optional[asyncio.Task] = None
+    _call_timeout_task: Optional[asyncio.Task] = None
+
+    # Configuration
+    CALL_TIMEOUT_SECONDS = 30
+    QUEUE_WARNING_THRESHOLD = 4
+    QUEUE_WARNING_DELAY_SECONDS = 120
+    VIP_PRIORITY_THRESHOLD = 70
+    VIP_JUMP_POSITIONS = 3
+
+    @classmethod
+    async def join_queue(
+        cls, db: AsyncSession, user_id: UUID, f_score: int
+    ) -> tuple[int, bool]:
+        """
+        Add user to Silas queue.
+        Returns (position, has_priority).
+        """
+        # Check if user already in queue
+        existing = await db.execute(
+            select(SilasQueue).where(SilasQueue.user_id == user_id)
+        )
+        if existing.scalar_one_or_none():
+            # Return current position
+            result = await db.execute(
+                select(func.count())
+                .select_from(SilasQueue)
+                .where(SilasQueue.position < (
+                    select(SilasQueue.position).where(SilasQueue.user_id == user_id)
+                ))
+            )
+            pos = result.scalar() + 1
+            return pos, f_score >= cls.VIP_PRIORITY_THRESHOLD
+
+        # Calculate position
+        has_priority = f_score >= cls.VIP_PRIORITY_THRESHOLD
+
+        # Get current max position
+        max_pos_result = await db.execute(
+            select(func.max(SilasQueue.position))
+        )
+        max_pos = max_pos_result.scalar() or 0
+
+        if has_priority:
+            # VIP can jump up to 3 positions
+            # Find position after other VIPs but before regular users
+            vip_result = await db.execute(
+                select(SilasQueue)
+                .where(SilasQueue.priority == True)  # noqa: E712
+                .order_by(SilasQueue.position.desc())
+            )
+            last_vip = vip_result.scalars().first()
+
+            if last_vip:
+                # Insert after last VIP
+                new_position = last_vip.position + 1
+            else:
+                # No VIPs, insert at position that jumps ahead
+                jump_position = max(1, max_pos - cls.VIP_JUMP_POSITIONS + 1)
+                new_position = jump_position
+
+            # Shift others down
+            await db.execute(
+                SilasQueue.__table__.update()
+                .where(SilasQueue.position >= new_position)
+                .values(position=SilasQueue.position + 1)
+            )
+        else:
+            new_position = max_pos + 1
+
+        # Add to queue
+        queue_entry = SilasQueue(
+            user_id=user_id,
+            position=new_position,
+            priority=has_priority,
+        )
+        db.add(queue_entry)
+        await db.commit()
+
+        return new_position, has_priority
+
+    @classmethod
+    async def leave_queue(cls, db: AsyncSession, user_id: UUID) -> bool:
+        """Remove user from queue. Returns True if was in queue."""
+        result = await db.execute(
+            select(SilasQueue).where(SilasQueue.user_id == user_id)
+        )
+        entry = result.scalar_one_or_none()
+
+        if not entry:
+            return False
+
+        position = entry.position
+        await db.delete(entry)
+
+        # Shift positions up
+        await db.execute(
+            SilasQueue.__table__.update()
+            .where(SilasQueue.position > position)
+            .values(position=SilasQueue.position - 1)
+        )
+        await db.commit()
+
+        return True
+
+    @classmethod
+    async def get_queue_position(
+        cls, db: AsyncSession, user_id: UUID
+    ) -> Optional[int]:
+        """Get user's position in queue. Returns None if not in queue."""
+        result = await db.execute(
+            select(SilasQueue).where(SilasQueue.user_id == user_id)
+        )
+        entry = result.scalar_one_or_none()
+        return entry.position if entry else None
+
+    @classmethod
+    async def get_queue_length(cls, db: AsyncSession) -> int:
+        """Get total number of people in queue."""
+        result = await db.execute(select(func.count()).select_from(SilasQueue))
+        return result.scalar() or 0
+
+    @classmethod
+    async def get_next_in_queue(
+        cls, db: AsyncSession
+    ) -> Optional[tuple[UUID, str]]:
+        """Get next person in queue. Returns (user_id, socket_id) or None."""
+        from app.models.session import UserSession
+
+        result = await db.execute(
+            select(SilasQueue)
+            .order_by(SilasQueue.position)
+            .limit(1)
+        )
+        entry = result.scalar_one_or_none()
+
+        if not entry:
+            return None
+
+        # Get socket ID
+        session_result = await db.execute(
+            select(UserSession).where(UserSession.user_id == entry.user_id)
+        )
+        session = session_result.scalar_one_or_none()
+
+        if not session or not session.socket_id:
+            return None
+
+        return entry.user_id, session.socket_id
+
+    @classmethod
+    async def clear_queue(cls, db: AsyncSession) -> None:
+        """Clear entire queue."""
+        await db.execute(delete(SilasQueue))
+        await db.commit()
+
+    @classmethod
+    def is_silas_busy(cls) -> bool:
+        """Check if Silas is currently serving a customer."""
+        return cls._is_busy
+
+    @classmethod
+    def get_current_customer(cls) -> Optional[str]:
+        """Get current customer ID being served."""
+        return cls._current_customer_id
+
+    @classmethod
+    def set_silas_busy(
+        cls, customer_id: Optional[str], socket_id: Optional[str]
+    ) -> None:
+        """Set Silas busy state."""
+        cls._current_customer_id = customer_id
+        cls._current_customer_socket = socket_id
+        cls._is_busy = customer_id is not None
+
+    @classmethod
+    def get_silas_state(cls) -> str:
+        """Get Silas current state."""
+        if cls._is_busy:
+            return "busy"
+        return "idle"
