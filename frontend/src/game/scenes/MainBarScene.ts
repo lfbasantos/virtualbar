@@ -50,6 +50,7 @@ export class MainBarScene extends Phaser.Scene {
   private isInSilasZone = false;
   private isInQueue = false;
   private isInConversation = false;
+  private isBeingCalled = false;
 
   constructor() {
     super({ key: 'MainBarScene' });
@@ -221,10 +222,30 @@ export class MainBarScene extends Phaser.Scene {
   }
 
   private handleInteraction(): void {
+    // If being called, accept the call
+    if (this.isBeingCalled) {
+      this.acceptSilasCall();
+      return;
+    }
+
     // Check if in Silas zone
     if (this.isInSilasZone && !this.isInConversation) {
       this.callSilas();
     }
+  }
+
+  private async acceptSilasCall(): Promise<void> {
+    if (!this.isConnected || !this.isBeingCalled) return;
+
+    SocketService.emit('silas:accept', {}, (response: { success: boolean; status?: string; error?: string }) => {
+      if (response.success) {
+        this.isBeingCalled = false;
+        this.isInQueue = false;
+        console.log('Accepted Silas call, conversation starting...');
+      } else {
+        console.error('Failed to accept Silas call:', response.error);
+      }
+    });
   }
 
   private async callSilas(): Promise<void> {
@@ -352,7 +373,21 @@ export class MainBarScene extends Phaser.Scene {
     // Called to front
     SocketService.on('queue:called', (data: unknown) => {
       const { timeout_seconds } = data as { timeout_seconds: number };
+      this.isBeingCalled = true;
       this.silasUI.showCalledNotification(timeout_seconds);
+    });
+
+    // Queue timeout - user didn't respond in time
+    SocketService.on('queue:timeout', () => {
+      this.isBeingCalled = false;
+      this.isInQueue = false;
+      this.silasUI.showTimeoutMessage();
+    });
+
+    // Silas shout when queue is too long
+    SocketService.on('silas:shout', (data: unknown) => {
+      const { message } = data as { message: string };
+      this.silasUI.showSilasShout(message);
     });
 
     // Conversation started

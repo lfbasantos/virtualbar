@@ -199,3 +199,66 @@ class SilasQueueService:
         if cls._is_busy:
             return "busy"
         return "idle"
+
+    @classmethod
+    async def start_call_timeout(
+        cls, 
+        user_id: UUID, 
+        socket_id: str,
+        on_timeout_callback
+    ) -> None:
+        """Start timeout for user to respond when called from queue."""
+        if cls._call_timeout_task:
+            cls._call_timeout_task.cancel()
+
+        async def timeout_handler():
+            await asyncio.sleep(cls.CALL_TIMEOUT_SECONDS)
+            await on_timeout_callback(user_id, socket_id)
+
+        cls._call_timeout_task = asyncio.create_task(timeout_handler())
+
+    @classmethod
+    def cancel_call_timeout(cls) -> None:
+        """Cancel the current call timeout."""
+        if cls._call_timeout_task:
+            cls._call_timeout_task.cancel()
+            cls._call_timeout_task = None
+
+    @classmethod
+    async def start_queue_warning(
+        cls,
+        environment: str,
+        broadcast_callback
+    ) -> None:
+        """Start periodic warnings when queue is too long."""
+        if cls._queue_warning_task:
+            cls._queue_warning_task.cancel()
+
+        async def warning_handler():
+            while True:
+                await asyncio.sleep(cls.QUEUE_WARNING_DELAY_SECONDS)
+                # Get queue length
+                from app.db.database import async_session_maker
+                async with async_session_maker() as db:
+                    result = await db.execute(select(func.count()).select_from(SilasQueue))
+                    queue_length = result.scalar() or 0
+                    
+                    if queue_length >= cls.QUEUE_WARNING_THRESHOLD:
+                        shouts = [
+                            "Wait up! I don't have arms for everyone!",
+                            "Patience! I'm just one bartender!",
+                            "Hey! The line is getting long!",
+                            "One at a time, people!",
+                        ]
+                        import random
+                        message = random.choice(shouts)
+                        await broadcast_callback(environment, message)
+
+        cls._queue_warning_task = asyncio.create_task(warning_handler())
+
+    @classmethod
+    def stop_queue_warning(cls) -> None:
+        """Stop the queue warning task."""
+        if cls._queue_warning_task:
+            cls._queue_warning_task.cancel()
+            cls._queue_warning_task = None
