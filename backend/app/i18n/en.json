@@ -1,0 +1,67 @@
+{
+  "silas": {
+    "greetings": {
+      "low": [
+        "What do you want?",
+        "Yeah?",
+        "Another one..."
+      ],
+      "medium": [
+        "Hey there.",
+        "Welcome back.",
+        "What can I get you?"
+      ],
+      "high": [
+        "Great to see you!",
+        "My favorite customer!",
+        "Welcome, friend!"
+      ]
+    },
+    "farewells": {
+      "low": [
+        "Bye.",
+        "Finally.",
+        "See you."
+      ],
+      "medium": [
+        "Take care.",
+        "See you around.",
+        "Come back soon."
+      ],
+      "high": [
+        "It was a pleasure!",
+        "Don't be a stranger!",
+        "Always a joy to chat with you!"
+      ]
+    },
+    "reactions": {
+      "coffee": [
+        "Coffee again?",
+        "Someone needs caffeine.",
+        "Good choice!"
+      ],
+      "beer": [
+        "Cheers!",
+        "Party time?",
+        "One more won't hurt."
+      ],
+      "tea": [
+        "Fancy!",
+        "A refined choice.",
+        "Tea time, huh?"
+      ]
+    }
+  },
+  "errors": {
+    "notFound": "Resource not found",
+    "invalidSession": "Invalid session",
+    "accessDenied": "Access denied",
+    "validationError": "Validation error"
+  },
+  "events": {
+    "sessionStart": "Session started",
+    "sessionEnd": "Session ended",
+    "environmentChange": "Environment changed",
+    "vipUnlocked": "VIP access unlocked"
+  }
+}
