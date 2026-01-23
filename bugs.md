@@ -9,3 +9,8 @@
 ### Status do Bug: ✅ Resolvido
 **Solução**: O método `update()` da cena não chamava `avatar.update()`, que sincroniza a posição do container (nome) com o sprite. Adicionada a chamada em `MainBarScene.update()`.
 
+## Bug 2 - Bubble não acompanha avatar
+- Quando digito T e mando uma mensagem, a mensagem não segue o avatar se eu me movimentar.
+
+## Bug 3 - Conversa com Silas
+- Quando digito T para falar com Silas, ou seja, digitei E e depois T, o balão de mensagem para conversar com ele não aparece.

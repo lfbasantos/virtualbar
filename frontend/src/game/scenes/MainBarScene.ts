@@ -216,7 +216,7 @@ export class MainBarScene extends Phaser.Scene {
     // T key to open chat
     const tKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.T);
     tKey.on('down', () => {
-      if (!this.isChatOpen && !this.isInConversation) {
+      if (!this.isChatOpen) {
         this.openChatInput();
       }
     });
@@ -304,7 +304,15 @@ export class MainBarScene extends Phaser.Scene {
     const message = this.chatInput.value.trim();
     
     if (message && this.isConnected) {
-      SocketService.emit('bubble:send', { message });
+      if (this.isInConversation) {
+        // Send message to Silas
+        SocketService.emit('silas:message', { message });
+        // Show user's message in conversation panel
+        this.silasUI.addMessage('You', message);
+      } else {
+        // Send as speech bubble
+        SocketService.emit('bubble:send', { message });
+      }
     }
     
     this.closeChatInput();
@@ -701,8 +709,30 @@ export class MainBarScene extends Phaser.Scene {
     // Update other players
     this.otherPlayers.forEach((avatar) => avatar.update());
 
+    // Update speech bubbles positions
+    this.updateSpeechBubbles();
+
     // Check Silas zone overlap
     this.checkSilasZone();
+  }
+
+  private updateSpeechBubbles(): void {
+    // Update player's bubble position
+    const playerBubble = this.speechBubbles.get(this.currentUser.id);
+    if (playerBubble && playerBubble.isActive()) {
+      playerBubble.setPosition(
+        this.playerAvatar.sprite.x,
+        this.playerAvatar.sprite.y - 50
+      );
+    }
+
+    // Update other players' bubbles
+    this.otherPlayers.forEach((avatar, otherPlayerId) => {
+      const bubble = this.speechBubbles.get(otherPlayerId);
+      if (bubble && bubble.isActive()) {
+        bubble.setPosition(avatar.sprite.x, avatar.sprite.y - 50);
+      }
+    });
   }
 
   private checkSilasZone(): void {

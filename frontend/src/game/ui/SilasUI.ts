@@ -232,6 +232,8 @@ export class SilasUI {
   private conversationText!: Phaser.GameObjects.Text;
   private conversationInput!: Phaser.GameObjects.Text;
   private isConversationOpen = false;
+  private messageHistory: string[] = [];
+  private maxMessages = 8;
 
   /**
    * Show conversation panel
@@ -249,6 +251,8 @@ export class SilasUI {
       personalityColor = '#e74c3c'; // red
     }
 
+    // Clear message history for new conversation
+    this.messageHistory = [];
     this.conversationText.setText(`Silas looks at you... (${personality})`);
     this.conversationContainer.setVisible(true);
     this.isConversationOpen = true;
@@ -262,6 +266,7 @@ export class SilasUI {
       this.conversationContainer.setVisible(false);
     }
     this.isConversationOpen = false;
+    this.messageHistory = [];
   }
 
   /**
@@ -269,7 +274,16 @@ export class SilasUI {
    */
   addMessage(sender: string, message: string): void {
     if (this.conversationText) {
-      this.conversationText.setText(`${sender}: ${message}`);
+      // Add to history
+      this.messageHistory.push(`${sender}: ${message}`);
+      
+      // Keep only last N messages
+      if (this.messageHistory.length > this.maxMessages) {
+        this.messageHistory.shift();
+      }
+      
+      // Display all messages
+      this.conversationText.setText(this.messageHistory.join('\n\n'));
     }
   }
 
@@ -301,14 +315,15 @@ export class SilasUI {
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    // Conversation text area
-    this.conversationText = this.scene.add.text(0, 0, '', {
+    // Conversation text area - positioned at top left of content area
+    this.conversationText = this.scene.add.text(-150, -130, '', {
       fontFamily: 'Arial',
-      fontSize: '14px',
+      fontSize: '13px',
       color: '#ffffff',
       wordWrap: { width: 300 },
-      align: 'center',
-    }).setOrigin(0.5);
+      align: 'left',
+      lineSpacing: 4,
+    }).setOrigin(0, 0);
 
     // Close hint
     const closeHint = this.scene.add.text(0, 170, 'Press ESC to close', {
