@@ -140,7 +140,7 @@
 ### Implementation for User Story 3
 
 - [X] T055 [P] [US3] Create SilasQueue model in `backend/app/models/session.py` with id, user_id, position, joined_at, priority
-- [ ] T056 [P] [US3] Create Silas sprite class in `frontend/src/game/sprites/Silas.ts` with idle/busy/queue states
+- [X] T056 [P] [US3] Create Silas sprite class in `frontend/src/game/sprites/Silas.ts` with idle/busy/queue states
 - [X] T057 [US3] Generate Alembic migration for SilasQueue table
 - [X] T058 [P] [US3] Create QueueService in `backend/app/services/queue_service.py` with join, leave, get_position, call_next
 - [X] T059 [P] [US3] Create SilasService in `backend/app/services/silas_service.py` with Ollama integration
@@ -155,7 +155,7 @@
 - [X] T068 [US3] Implement F-Score priority advancement (up to 3 positions for F≥70)
 - [X] T069 [US3] Implement 30-second timeout for unresponsive users in queue
 - [X] T070 [US3] Implement queue shout every 2 minutes when queue > 4
-- [ ] T071 [US3] Implement Ollama fallback to pre-recorded responses if unavailable
+- [ ] T071 [US3] Implement Ollama fallback to pre-recorded responses if unavailable (DEFERRED to US9)
 - [X] T072 [US3] Add system prompt template with F-Score personality modes (grumpy/neutral/friendly)
 
 **Checkpoint**: User Story 3 complete - Silas interaction works
