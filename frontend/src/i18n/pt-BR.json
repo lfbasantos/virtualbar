@@ -50,6 +50,21 @@
     "unlocked": "🎉 Você desbloqueou: Acesso à Sala VIP!",
     "denied": "Sala VIP requer F-Score de 50 ou mais"
   },
+  "machine": {
+    "coffee": "Máquina de Café",
+    "beer": "Chopeira",
+    "tea": "Chaleira",
+    "use": "Pressione E para usar {{machine}}",
+    "cooldown": "Aguarde...",
+    "received": "Você pegou um {{item}}!"
+  },
+  "inventory": {
+    "title": "Inventário",
+    "empty": "Sem itens",
+    "coffee": "Café",
+    "beer": "Cerveja",
+    "tea": "Chá"
+  },
   "errors": {
     "connectionFailed": "Falha ao conectar ao servidor",
     "sessionExpired": "Sua sessão expirou",

@@ -50,6 +50,21 @@
     "unlocked": "🎉 You unlocked: VIP Room Access!",
     "denied": "VIP Room requires F-Score of 50 or higher"
   },
+  "machine": {
+    "coffee": "Coffee Machine",
+    "beer": "Beer Tap",
+    "tea": "Tea Maker",
+    "use": "Press E to use {{machine}}",
+    "cooldown": "Please wait...",
+    "received": "You got a {{item}}!"
+  },
+  "inventory": {
+    "title": "Inventory",
+    "empty": "No items",
+    "coffee": "Coffee",
+    "beer": "Beer",
+    "tea": "Tea"
+  },
   "errors": {
     "connectionFailed": "Failed to connect to server",
     "sessionExpired": "Your session has expired",

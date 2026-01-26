@@ -8,6 +8,7 @@ import { I18nService } from '../../services/I18nService';
 import { config } from '../../config';
 import { Avatar } from '../sprites/Avatar';
 import { Silas } from '../sprites/Silas';
+import { Machine, MachineType } from '../sprites/Machine';
 import { SilasUI } from '../ui/SilasUI';
 import { SpeechBubble } from '../ui/SpeechBubble';
 
@@ -55,6 +56,12 @@ export class MainBarScene extends Phaser.Scene {
   private isInConversation = false;
   private isBeingCalled = false;
 
+  // Machines
+  private machines: Map<string, Machine> = new Map();
+  private nearbyMachine: Machine | null = null;
+  private machineIndicator!: Phaser.GameObjects.Text;
+  private inventory: Record<string, number> = {};
+
   // Speech bubbles
   private speechBubbles: Map<string, SpeechBubble> = new Map();
   private chatInput!: HTMLInputElement;
@@ -77,6 +84,9 @@ export class MainBarScene extends Phaser.Scene {
 
     // Create Silas zone
     this.createSilasZone();
+
+    // Create machines
+    this.createMachines();
 
     // Create player avatar
     this.playerAvatar = new Avatar(
@@ -168,6 +178,32 @@ export class MainBarScene extends Phaser.Scene {
       x: SILAS_ZONE.x + SILAS_ZONE.width / 2,
       y: SILAS_ZONE.y + 20,
     });
+  }
+
+  private createMachines(): void {
+    // Machine positions for Main Bar (TODO: load from API later)
+    const machineConfigs = [
+      { id: 'coffee-1', machineType: 'coffee' as MachineType, x: 100, y: 300 },
+      { id: 'beer-1', machineType: 'beer' as MachineType, x: 200, y: 300 },
+    ];
+
+    for (const config of machineConfigs) {
+      const machine = new Machine(this, config);
+      this.machines.set(config.id, machine);
+    }
+
+    // Create machine interaction indicator (hidden by default)
+    this.machineIndicator = this.add
+      .text(0, 0, '', {
+        fontFamily: 'Arial',
+        fontSize: '12px',
+        color: '#ffffff',
+        backgroundColor: 'rgba(0, 0, 0, 0.7)',
+        padding: { x: 8, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setDepth(100)
+      .setVisible(false);
   }
 
   private setupInput(): void {
@@ -319,10 +355,45 @@ export class MainBarScene extends Phaser.Scene {
       return;
     }
 
+    // Check if near a machine
+    if (this.nearbyMachine) {
+      this.useMachine(this.nearbyMachine);
+      return;
+    }
+
     // Check if in Silas zone
     if (this.isInSilasZone && !this.isInConversation) {
       this.callSilas();
     }
+  }
+
+  private useMachine(machine: Machine): void {
+    if (!this.isConnected) return;
+
+    SocketService.emit(
+      'machine:use',
+      { machine_id: machine.id },
+      (response: { success: boolean; item_type?: string; inventory?: Record<string, number>; error?: string }) => {
+        if (response.success && response.item_type) {
+          // Play machine animation
+          machine.playUseAnimation(() => {
+            machine.showDispenseEffect();
+          });
+
+          // Show item in player's hand
+          this.playerAvatar.showItemInHand(response.item_type);
+
+          // Update local inventory
+          if (response.inventory) {
+            this.inventory = response.inventory;
+          }
+
+          console.log(`Used ${machine.machineType}, got ${response.item_type}`);
+        } else {
+          console.warn('Machine use failed:', response.error);
+        }
+      }
+    );
   }
 
   private async acceptSilasCall(): Promise<void> {
@@ -446,6 +517,37 @@ export class MainBarScene extends Phaser.Scene {
 
     // Silas events
     this.setupSilasListeners();
+
+    // Machine events
+    this.setupMachineListeners();
+  }
+
+  private setupMachineListeners(): void {
+    // Machine animation (from other users)
+    SocketService.on('machine:animation', (data: unknown) => {
+      const { user_id, machine_id } = data as { 
+        user_id: string; 
+        machine_id: string;
+        item_type: string;
+      };
+
+      // Only animate if it's not our action
+      if (user_id !== this.currentUser.id) {
+        const machine = this.machines.get(machine_id);
+        if (machine) {
+          machine.playUseAnimation(() => {
+            machine.showDispenseEffect();
+          });
+        }
+      }
+    });
+
+    // Inventory update
+    SocketService.on('inventory:update', (data: unknown) => {
+      const { inventory } = data as { inventory: Record<string, number>; item_received: string };
+      this.inventory = inventory;
+      console.log('Inventory updated:', inventory);
+    });
   }
 
   private setupBubbleListeners(): void {
@@ -691,6 +793,9 @@ export class MainBarScene extends Phaser.Scene {
 
     // Check Silas zone overlap
     this.checkSilasZone();
+
+    // Check machine proximity
+    this.checkMachineZone();
   }
 
   private updateSpeechBubbles(): void {
@@ -735,6 +840,37 @@ export class MainBarScene extends Phaser.Scene {
     }
   }
 
+  private checkMachineZone(): void {
+    const playerX = this.playerAvatar.x;
+    const playerY = this.playerAvatar.y;
+    const interactionRange = 60;
+
+    let foundMachine: Machine | null = null;
+
+    // Check all machines
+    for (const machine of this.machines.values()) {
+      if (machine.isInRange(playerX, playerY, interactionRange)) {
+        foundMachine = machine;
+        break;
+      }
+    }
+
+    if (foundMachine && foundMachine !== this.nearbyMachine) {
+      // Entered new machine zone
+      this.nearbyMachine = foundMachine;
+      const machineName = foundMachine.getDisplayName();
+      this.machineIndicator.setText(
+        I18nService.t('machine.use', { machine: machineName }) || `Press E to use ${machineName}`
+      );
+      this.machineIndicator.setPosition(foundMachine.x, foundMachine.y - 60);
+      this.machineIndicator.setVisible(true);
+    } else if (!foundMachine && this.nearbyMachine) {
+      // Left machine zone
+      this.nearbyMachine = null;
+      this.machineIndicator.setVisible(false);
+    }
+  }
+
   private getFScoreColorHex(score: number): string {
     if (score >= 70) return '#27ae60';
     if (score >= 30) return '#f39c12';
@@ -750,6 +886,10 @@ export class MainBarScene extends Phaser.Scene {
     // Clean up speech bubbles
     this.speechBubbles.forEach((bubble) => bubble.destroy());
     this.speechBubbles.clear();
+
+    // Clean up machines
+    this.machines.forEach((machine) => machine.destroy());
+    this.machines.clear();
     
     // Remove chat input from DOM
     if (this.chatInput && this.chatInput.parentNode) {

@@ -667,3 +667,71 @@ async def _call_next_in_queue(db, environment: str) -> None:
 
         # Start timeout
         await SilasQueueService.start_call_timeout(str(user_id), socket_id, on_timeout)
+
+
+@sio.on(ClientEvent.MACHINE_USE.value)
+async def handle_machine_use(sid: str, data: dict) -> dict:
+    """Handle machine use request."""
+    from app.db.database import async_session_maker
+    from app.services.machine_service import MachineService
+    from app.services.silas_service import SilasReactionService
+
+    session = get_session(sid)
+    if not session:
+        return {"success": False, "error": "Not authenticated"}
+
+    machine_id = data.get("machine_id")
+    if not machine_id:
+        return {"success": False, "error": "Machine ID required"}
+
+    user_id = UUID(session["user_id"])
+    environment = session["environment"]
+    f_score = session.get("f_score", 0)
+
+    async with async_session_maker() as db:
+        # Use the machine (machine_id is a string like "coffee-1", "beer-1")
+        success, message, item_type = await MachineService.use_machine(
+            db, user_id, machine_id
+        )
+
+        if not success:
+            return {"success": False, "error": message}
+
+        # Get updated inventory
+        inventory = await MachineService.get_inventory_dict(db, user_id)
+
+        # Broadcast animation to room
+        await RoomManager.broadcast_to_environment(
+            ServerEvent.MACHINE_ANIMATION.value,
+            {
+                "user_id": str(user_id),
+                "machine_id": machine_id,
+                "item_type": item_type,
+            },
+            environment,
+        )
+
+        # Send inventory update to user
+        await manager.emit_to_sid(
+            ServerEvent.INVENTORY_UPDATE.value,
+            {"inventory": inventory, "item_received": item_type},
+            sid,
+        )
+
+        # Check if Silas should react
+        if SilasReactionService.should_react():
+            reaction = SilasReactionService.get_reaction(item_type, f_score)
+            if reaction:
+                # Broadcast Silas reaction to room
+                await RoomManager.broadcast_to_environment(
+                    ServerEvent.SILAS_REACT.value,
+                    {"message": reaction, "target_user": str(user_id)},
+                    environment,
+                )
+
+        return {
+            "success": True,
+            "item_type": item_type,
+            "inventory": inventory,
+        }
+
