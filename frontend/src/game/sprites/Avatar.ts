@@ -151,6 +151,47 @@ export class Avatar {
     this.fScoreIndicator.setFillStyle(color);
   }
 
+  /**
+   * Show item in hand temporarily after machine use
+   */
+  showItemInHand(itemType: string, duration: number = 3000): void {
+    // Item icons
+    const icons: Record<string, string> = {
+      coffee: '☕',
+      beer: '🍺',
+      tea: '🍵',
+    };
+
+    const icon = icons[itemType] || '🥤';
+
+    // Create item text next to avatar
+    const itemDisplay = this.scene.add
+      .text(this.sprite.x + 20, this.sprite.y - 10, icon, {
+        fontSize: '20px',
+      })
+      .setDepth(15);
+
+    // Pop-in animation
+    itemDisplay.setScale(0);
+    this.scene.tweens.add({
+      targets: itemDisplay,
+      scale: 1,
+      duration: 200,
+      ease: 'Back.easeOut',
+    });
+
+    // Fade out after duration
+    this.scene.time.delayedCall(duration, () => {
+      this.scene.tweens.add({
+        targets: itemDisplay,
+        alpha: 0,
+        scale: 0.5,
+        duration: 300,
+        onComplete: () => itemDisplay.destroy(),
+      });
+    });
+  }
+
   private getFScoreColor(): number {
     if (this.fScore >= 70) return 0x27ae60; // Green
     if (this.fScore >= 30) return 0xf39c12; // Yellow

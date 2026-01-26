@@ -92,9 +92,13 @@ class SocketServiceClass {
   /**
    * Emit an event to the server
    */
-  emit(event: string, data?: unknown): void {
+  emit(event: string, data?: unknown, callback?: (response: unknown) => void): void {
     if (this.socket?.connected) {
-      this.socket.emit(event, data);
+      if (callback) {
+        this.socket.emit(event, data, callback);
+      } else {
+        this.socket.emit(event, data);
+      }
     }
   }
 

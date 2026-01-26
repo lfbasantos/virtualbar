@@ -217,16 +217,16 @@
 
 ### Implementation for User Story 6
 
-- [ ] T094 [P] [US6] Create Inventory model in `backend/app/models/user.py` with user_id, item_type, quantity
-- [ ] T095 [US6] Generate Alembic migration for Inventory table
-- [ ] T096 [P] [US6] Create MachineService in `backend/app/services/machine_service.py` with use_machine, get_inventory
-- [ ] T097 [P] [US6] Create Machine sprite class in `frontend/src/game/sprites/Machine.ts` with use animation
-- [ ] T098 [US6] Implement machine zone detection with "Press E to use [Machine]" indicator
-- [ ] T099 [US6] Implement machine:use WebSocket event handler
-- [ ] T100 [US6] Broadcast machine:animation event to environment room
-- [ ] T101 [US6] Update user inventory and return inventory:update event
-- [ ] T102 [US6] Display item in user's hand temporarily after machine use
-- [ ] T103 [US6] Trigger Silas reactive bubble on machine observation ("Coffee again?")
+- [X] T094 [P] [US6] Create Inventory model in `backend/app/models/user.py` with user_id, item_type, quantity
+- [X] T095 [US6] Generate Alembic migration for Inventory table
+- [X] T096 [P] [US6] Create MachineService in `backend/app/services/machine_service.py` with use_machine, get_inventory
+- [X] T097 [P] [US6] Create Machine sprite class in `frontend/src/game/sprites/Machine.ts` with use animation
+- [X] T098 [US6] Implement machine zone detection with "Press E to use [Machine]" indicator
+- [X] T099 [US6] Implement machine:use WebSocket event handler
+- [X] T100 [US6] Broadcast machine:animation event to environment room
+- [X] T101 [US6] Update user inventory and return inventory:update event
+- [X] T102 [US6] Display item in user's hand temporarily after machine use
+- [X] T103 [US6] Trigger Silas reactive bubble on machine observation ("Coffee again?")
 
 **Checkpoint**: User Story 6 complete - machines work
 
