@@ -7,6 +7,7 @@ import { SocketService } from '../../services/SocketService';
 import { I18nService } from '../../services/I18nService';
 import { config } from '../../config';
 import { Avatar } from '../sprites/Avatar';
+import { Silas } from '../sprites/Silas';
 import { SilasUI } from '../ui/SilasUI';
 import { SpeechBubble } from '../ui/SpeechBubble';
 
@@ -47,6 +48,7 @@ export class MainBarScene extends Phaser.Scene {
 
   // Silas interaction
   private silasUI!: SilasUI;
+  private silasSprite!: Silas;
   private silasZone!: Phaser.GameObjects.Zone;
   private isInSilasZone = false;
   private isInQueue = false;
@@ -161,30 +163,11 @@ export class MainBarScene extends Phaser.Scene {
     );
     this.physics.world.enable(this.silasZone, Phaser.Physics.Arcade.STATIC_BODY);
 
-    // Add Silas sprite (placeholder)
-    const silas = this.add.rectangle(
-      SILAS_ZONE.x + SILAS_ZONE.width / 2,
-      SILAS_ZONE.y + 20,
-      40,
-      60,
-      0x8b4513
-    );
-    silas.setStrokeStyle(2, 0x654321);
-
-    // Silas name
-    this.add.text(
-      SILAS_ZONE.x + SILAS_ZONE.width / 2,
-      SILAS_ZONE.y - 10,
-      'Silas',
-      {
-        fontFamily: 'Arial',
-        fontSize: '14px',
-        color: '#ffd700',
-        fontStyle: 'bold',
-        stroke: '#000000',
-        strokeThickness: 2,
-      }
-    ).setOrigin(0.5);
+    // Create Silas NPC sprite
+    this.silasSprite = new Silas(this, {
+      x: SILAS_ZONE.x + SILAS_ZONE.width / 2,
+      y: SILAS_ZONE.y + 20,
+    });
   }
 
   private setupInput(): void {
@@ -531,13 +514,21 @@ export class MainBarScene extends Phaser.Scene {
       this.isInQueue = true;
       this.silasUI.showQueuePosition(position, has_priority);
       this.silasUI.hidePrompt();
+      // Update Silas visual state
+      if (position > 0) {
+        this.silasSprite.updateQueueCount(position);
+      }
     });
 
     // Queue position update
     SocketService.on('queue:update', (data: unknown) => {
-      const { position } = data as { position: number };
+      const { position, queue_length } = data as { position: number; queue_length?: number };
       if (this.isInQueue) {
         this.silasUI.updateQueuePosition(position);
+      }
+      // Update Silas queue count display
+      if (queue_length !== undefined) {
+        this.silasSprite.updateQueueCount(queue_length);
       }
     });
 
@@ -565,6 +556,8 @@ export class MainBarScene extends Phaser.Scene {
     SocketService.on('silas:shout', (data: unknown) => {
       const { message } = data as { message: string };
       this.silasUI.showSilasShout(message);
+      // Show shout as speech bubble on Silas sprite
+      this.silasSprite.say(message, 4000);
     });
 
     // Conversation started
@@ -575,6 +568,8 @@ export class MainBarScene extends Phaser.Scene {
       this.silasUI.hideQueue();
       this.silasUI.hidePrompt();
       this.silasUI.showConversation(personality);
+      // Update Silas visual state to busy
+      this.silasSprite.setState('busy');
       console.log(`Silas conversation started with ${personality} personality`);
     });
 
@@ -582,6 +577,8 @@ export class MainBarScene extends Phaser.Scene {
     SocketService.on('silas:conversation_end', () => {
       this.isInConversation = false;
       this.silasUI.hideConversation();
+      // Update Silas visual state back to idle
+      this.silasSprite.setState('idle');
       if (this.isInSilasZone) {
         this.silasUI.showPrompt();
       }
@@ -604,29 +601,9 @@ export class MainBarScene extends Phaser.Scene {
     // Silas reactive comment (when user uses a machine)
     SocketService.on('silas:react', (data: unknown) => {
       const { message } = data as { message: string };
-      // Show as a speech bubble above Silas (at Silas zone position)
-      this.showSilasBubble(message);
+      // Show as a speech bubble above Silas using the sprite's say method
+      this.silasSprite.say(message, 4000);
     });
-  }
-
-  private showSilasBubble(message: string): void {
-    // Remove existing Silas bubble
-    const existingBubble = this.speechBubbles.get('silas');
-    if (existingBubble) {
-      existingBubble.destroy();
-      this.speechBubbles.delete('silas');
-    }
-
-    // Create bubble at Silas position
-    const bubble = new SpeechBubble({
-      scene: this,
-      x: SILAS_ZONE.x + SILAS_ZONE.width / 2,
-      y: SILAS_ZONE.y + 20, // Above Silas sprite
-      text: message,
-      duration: 4000,
-    });
-
-    this.speechBubbles.set('silas', bubble);
   }
 
   private addOtherPlayer(player: PlayerData): void {
