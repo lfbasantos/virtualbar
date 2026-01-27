@@ -61,6 +61,13 @@ class ApiServiceClass {
   }
 
   /**
+   * Generic GET request
+   */
+  async get<T>(endpoint: string): Promise<T> {
+    return this.request<T>(endpoint, { method: 'GET' });
+  }
+
+  /**
    * Get list of available users
    */
   async getUsers(): Promise<User[]> {

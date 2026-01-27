@@ -9,6 +9,9 @@ export type SocketEventHandler = (data: unknown) => void;
 class SocketServiceClass {
   private socket: Socket | null = null;
   private _sessionId: string | null = null;
+  
+  // Store pending listeners to register when socket connects
+  private pendingListeners: Map<string, SocketEventHandler[]> = new Map();
 
   /**
    * Connect to WebSocket server
@@ -45,6 +48,10 @@ class SocketServiceClass {
         if (config.debug) {
           console.log('🔌 WebSocket connected:', this.socket?.id);
         }
+        
+        // Register all pending listeners now that socket is connected
+        this.registerPendingListeners();
+        
         resolve();
       });
 
@@ -59,6 +66,23 @@ class SocketServiceClass {
         }
       });
     });
+  }
+  
+  /**
+   * Register all pending listeners on the socket
+   */
+  private registerPendingListeners(): void {
+    if (!this.socket) return;
+    
+    for (const [event, handlers] of this.pendingListeners.entries()) {
+      for (const handler of handlers) {
+        this.socket.on(event, handler);
+      }
+    }
+    
+    if (config.debug && this.pendingListeners.size > 0) {
+      console.log(`🔌 Registered ${this.pendingListeners.size} pending event listeners`);
+    }
   }
 
   /**
@@ -104,19 +128,43 @@ class SocketServiceClass {
 
   /**
    * Register an event listener
+   * If socket is not connected yet, stores for later registration
    */
   on(event: string, handler: SocketEventHandler): void {
-    this.socket?.on(event, handler);
+    // Always store in pending listeners for reconnection scenarios
+    if (!this.pendingListeners.has(event)) {
+      this.pendingListeners.set(event, []);
+    }
+    this.pendingListeners.get(event)!.push(handler);
+    
+    // If socket is already connected, register immediately
+    if (this.socket?.connected) {
+      this.socket.on(event, handler);
+    }
   }
 
   /**
    * Remove an event listener
    */
   off(event: string, handler?: SocketEventHandler): void {
-    if (handler) {
-      this.socket?.off(event, handler);
-    } else {
-      this.socket?.off(event);
+    // Remove from pending listeners
+    if (handler && this.pendingListeners.has(event)) {
+      const handlers = this.pendingListeners.get(event)!;
+      const index = handlers.indexOf(handler);
+      if (index > -1) {
+        handlers.splice(index, 1);
+      }
+    } else if (!handler) {
+      this.pendingListeners.delete(event);
+    }
+    
+    // Remove from socket
+    if (this.socket) {
+      if (handler) {
+        this.socket.off(event, handler);
+      } else {
+        this.socket.off(event);
+      }
     }
   }
 

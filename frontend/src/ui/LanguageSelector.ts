@@ -2,8 +2,8 @@
  * Language Selector UI Component
  */
 import Phaser from 'phaser';
-import { I18nService } from '../../services/I18nService';
-import { SupportedLanguage } from '../../config';
+import { I18nService } from '../services/I18nService';
+import { SupportedLanguage } from '../config';
 
 export interface LanguageSelectorConfig {
   x: number;

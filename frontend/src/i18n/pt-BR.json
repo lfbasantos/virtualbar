@@ -37,7 +37,14 @@
     "edited": "(editado)",
     "deleted": "Mensagem apagada",
     "tooLong": "Mensagem muito longa (máx 60 caracteres)",
-    "privateWith": "Chat com {{name}}"
+    "privateWith": "Chat com {{name}}",
+    "contacts": "Contatos",
+    "selectContact": "Selecione um contato",
+    "typeMessage": "Digite uma mensagem...",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "editPrompt": "Editar mensagem:",
+    "deleteConfirm": "Excluir esta mensagem?"
   },
   "fscore": {
     "low": "Novato",

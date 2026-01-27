@@ -198,6 +198,14 @@ export class Avatar {
     return 0xe74c3c; // Red
   }
 
+  getPlayerName(): string {
+    return this.name;
+  }
+
+  getFScore(): number {
+    return this.fScore;
+  }
+
   destroy(): void {
     this.sprite.destroy();
     this.container.destroy();
