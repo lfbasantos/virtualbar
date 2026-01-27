@@ -11,6 +11,7 @@ import { Silas } from '../sprites/Silas';
 import { Machine, MachineType } from '../sprites/Machine';
 import { SilasUI } from '../ui/SilasUI';
 import { SpeechBubble } from '../ui/SpeechBubble';
+import { Sidebar } from '../../ui/Sidebar';
 
 interface SceneData {
   user: User;
@@ -67,6 +68,9 @@ export class MainBarScene extends Phaser.Scene {
   private chatInput!: HTMLInputElement;
   private isChatOpen = false;
 
+  // Private conversations sidebar
+  private sidebar!: Sidebar;
+
   constructor() {
     super({ key: 'MainBarScene' });
   }
@@ -116,6 +120,9 @@ export class MainBarScene extends Phaser.Scene {
       x: width / 2,
       y: height - 80,
     });
+
+    // Create private conversations sidebar
+    this.sidebar = new Sidebar(this.currentUser.id);
 
     // Connect to WebSocket
     this.connectWebSocket();
@@ -248,10 +255,31 @@ export class MainBarScene extends Phaser.Scene {
       }
     });
 
-    // Click-to-move
+    // C key to toggle private conversations sidebar
+    const cKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.C);
+    cKey.on('down', () => {
+      if (!this.isChatOpen && !this.isInConversation) {
+        this.sidebar.toggle();
+      }
+    });
+
+    // Click-to-move or click-on-avatar
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.leftButtonDown() && !this.isChatOpen) {
+      if (pointer.leftButtonDown() && !this.isChatOpen && !this.sidebar.isOpen()) {
         const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+        
+        // Check if clicked on another player's avatar
+        const clickedPlayer = this.getPlayerAtPosition(worldPoint.x, worldPoint.y);
+        if (clickedPlayer) {
+          this.sidebar.openWithUser({
+            id: clickedPlayer.userId,
+            name: clickedPlayer.name,
+            f_score: clickedPlayer.fScore,
+          });
+          return;
+        }
+
+        // Otherwise, move to position
         this.playerAvatar.moveToPosition(worldPoint.x, worldPoint.y);
       }
     });
@@ -418,11 +446,8 @@ export class MainBarScene extends Phaser.Scene {
         if (response.status === 'conversation_started') {
           this.isInConversation = true;
           this.silasUI.hidePrompt();
-          // TODO: Open conversation panel
-          console.log('Conversation with Silas started!');
         } else if (response.status === 'queued') {
           this.isInQueue = true;
-          console.log(`Added to queue at position ${response.position}`);
         }
       }
     });
@@ -465,6 +490,10 @@ export class MainBarScene extends Phaser.Scene {
     try {
       await SocketService.connect();
 
+      // Setup event listeners BEFORE authentication
+      // to ensure we don't miss any events
+      this.setupSocketListeners();
+
       // Authenticate
       const success = await SocketService.authenticate(this.session.id);
       if (!success) {
@@ -473,9 +502,6 @@ export class MainBarScene extends Phaser.Scene {
       }
 
       this.isConnected = true;
-
-      // Setup event listeners
-      this.setupSocketListeners();
     } catch (error) {
       console.error('WebSocket connection failed:', error);
     }
@@ -672,7 +698,6 @@ export class MainBarScene extends Phaser.Scene {
       this.silasUI.showConversation(personality);
       // Update Silas visual state to busy
       this.silasSprite.setState('busy');
-      console.log(`Silas conversation started with ${personality} personality`);
     });
 
     // Conversation ended
@@ -719,6 +744,13 @@ export class MainBarScene extends Phaser.Scene {
     });
 
     this.otherPlayers.set(player.user_id, avatar);
+
+    // Update sidebar contacts
+    this.sidebar?.addOnlineUser({
+      id: player.user_id,
+      name: player.name,
+      f_score: player.f_score,
+    });
   }
 
   private removeOtherPlayer(userId: string): void {
@@ -727,6 +759,9 @@ export class MainBarScene extends Phaser.Scene {
       avatar.destroy();
       this.otherPlayers.delete(userId);
     }
+
+    // Update sidebar contacts
+    this.sidebar?.removeOnlineUser(userId);
   }
 
   private updateOtherPlayerPosition(data: PlayerData & { direction: string }): void {
@@ -781,6 +816,16 @@ export class MainBarScene extends Phaser.Scene {
 
     // Update pathfinding movement
     this.playerAvatar.updatePathfinding(delta);
+
+    // Emit click-to-move updates if pathfinding
+    if (this.playerAvatar.isPathfinding && this.isConnected && time - this.lastMoveEmit > this.moveThrottleMs) {
+      SocketService.emit('move:click', {
+        position_x: this.playerAvatar.x,
+        position_y: this.playerAvatar.y,
+        direction: 'moving', // Could calculate actual direction if needed
+      });
+      this.lastMoveEmit = time;
+    }
 
     // Update avatar (sync name label position)
     this.playerAvatar.update();
@@ -840,6 +885,22 @@ export class MainBarScene extends Phaser.Scene {
     }
   }
 
+  private getPlayerAtPosition(x: number, y: number): { userId: string; name: string; fScore: number } | null {
+    const clickRadius = 30; // How close the click needs to be to the avatar
+    
+    for (const [userId, avatar] of this.otherPlayers) {
+      const distance = Phaser.Math.Distance.Between(x, y, avatar.x, avatar.y);
+      if (distance <= clickRadius) {
+        return {
+          userId: userId,
+          name: avatar.getPlayerName(),
+          fScore: avatar.getFScore(),
+        };
+      }
+    }
+    return null;
+  }
+
   private checkMachineZone(): void {
     const playerX = this.playerAvatar.x;
     const playerY = this.playerAvatar.y;
@@ -880,6 +941,7 @@ export class MainBarScene extends Phaser.Scene {
   shutdown(): void {
     SocketService.disconnect();
     this.silasUI?.destroy();
+    this.sidebar?.destroy();
     this.otherPlayers.forEach((avatar) => avatar.destroy());
     this.otherPlayers.clear();
     

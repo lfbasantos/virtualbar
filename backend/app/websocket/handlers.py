@@ -455,6 +455,11 @@ async def handle_silas_accept(sid: str, data: dict) -> dict:
     f_score = session["f_score"]
     environment = session["environment"]
 
+    # Check if Silas is already busy with someone else
+    current_customer = SilasQueueService.get_current_customer()
+    if current_customer and current_customer != str(user_id):
+        return {"success": False, "error": "Silas is busy"}
+
     # Cancel the timeout since user responded
     SilasQueueService.cancel_call_timeout()
 
@@ -467,7 +472,7 @@ async def handle_silas_accept(sid: str, data: dict) -> dict:
         # Check queue size to potentially stop shout warning
         queue_size = await SilasQueueService.get_queue_length(db)
         if queue_size < SilasQueueService.QUEUE_WARNING_THRESHOLD:
-            SilasQueueService.stop_queue_warning(environment)
+            SilasQueueService.stop_queue_warning()
 
     # Start conversation
     SilasQueueService.set_silas_busy(str(user_id), sid)
@@ -648,17 +653,17 @@ async def _call_next_in_queue(db, environment: str) -> None:
         )
 
         # Set up timeout callback
-        async def on_timeout():
+        async def on_timeout(timeout_user_id, timeout_socket_id):
             """Called when user doesn't respond in time."""
             from app.db.database import async_session_maker
             async with async_session_maker() as timeout_db:
-                await SilasQueueService.leave_queue(timeout_db, user_id)
+                await SilasQueueService.leave_queue(timeout_db, timeout_user_id)
             
             # Notify user they timed out
             await manager.emit_to_sid(
                 ServerEvent.QUEUE_TIMEOUT.value,
                 {"message": "You took too long to respond. Please try again."},
-                socket_id,
+                timeout_socket_id,
             )
             
             # Call next in queue
@@ -666,7 +671,17 @@ async def _call_next_in_queue(db, environment: str) -> None:
                 await _call_next_in_queue(timeout_db, environment)
 
         # Start timeout
-        await SilasQueueService.start_call_timeout(str(user_id), socket_id, on_timeout)
+        await SilasQueueService.start_call_timeout(user_id, socket_id, on_timeout)
+    else:
+        # No one in queue - Silas should be idle
+        SilasQueueService.set_silas_busy(None, None)
+        
+        # Broadcast Silas state change to idle
+        await RoomManager.broadcast_to_environment(
+            "silas:state",
+            {"state": "idle"},
+            environment,
+        )
 
 
 @sio.on(ClientEvent.MACHINE_USE.value)
@@ -735,3 +750,213 @@ async def handle_machine_use(sid: str, data: dict) -> dict:
             "inventory": inventory,
         }
 
+
+# ============= Private Message Handlers =============
+
+@sio.on(ClientEvent.MESSAGE_SEND.value)
+async def handle_message_send(sid: str, data: dict) -> dict:
+    """Handle sending a private message."""
+    from app.db.database import async_session_maker
+    from app.services.chat_service import ChatService
+    from app.models.user import User
+    from sqlalchemy import select
+
+    session = get_session(sid)
+    if not session:
+        return {"success": False, "error": "Not authenticated"}
+
+    user_id = UUID(session["user_id"])
+    body = data.get("body", "").strip()
+    conversation_id = data.get("conversation_id")
+    other_user_id = data.get("other_user_id")
+
+    if not body:
+        return {"success": False, "error": "Message cannot be empty"}
+
+    async with async_session_maker() as db:
+        # Get or create conversation
+        if conversation_id:
+            conv_id = UUID(conversation_id)
+        elif other_user_id:
+            # Create new conversation
+            conversation = await ChatService.get_or_create_conversation(
+                db, user_id, UUID(other_user_id)
+            )
+            conv_id = conversation.id
+        else:
+            return {"success": False, "error": "conversation_id or other_user_id required"}
+
+        # Send message
+        success, error, message = await ChatService.send_message(
+            db, conv_id, user_id, body
+        )
+
+        if not success:
+            return {"success": False, "error": error}
+
+        # Get sender name
+        sender_result = await db.execute(
+            select(User).where(User.id == user_id)
+        )
+        sender = sender_result.scalar_one()
+
+        # Get conversation to find other participant
+        conversation = await ChatService.get_conversation_by_id(db, conv_id)
+        other_participant_id = (
+            conversation.participant_2_id
+            if conversation.participant_1_id == user_id
+            else conversation.participant_1_id
+        )
+
+        # Build message payload
+        message_data = {
+            "id": str(message.id),
+            "conversation_id": str(message.conversation_id),
+            "sender_id": str(message.sender_id),
+            "sender_name": sender.name,
+            "body": message.body,
+            "timestamp": message.timestamp.isoformat(),
+            "is_edited": message.is_edited,
+            "is_deleted": message.is_deleted,
+        }
+
+        # Send to other participant if online
+        other_sid = await _get_user_socket_id(other_participant_id)
+        if other_sid:
+            await manager.emit_to_sid(
+                ServerEvent.MESSAGE_NEW.value,
+                {"conversation_id": str(conv_id), "message": message_data},
+                other_sid,
+            )
+
+        return {
+            "success": True,
+            "message": message_data,
+            "conversation_id": str(conv_id),
+        }
+
+
+@sio.on(ClientEvent.MESSAGE_EDIT.value)
+async def handle_message_edit(sid: str, data: dict) -> dict:
+    """Handle editing a message."""
+    from app.db.database import async_session_maker
+    from app.services.chat_service import ChatService
+
+    session = get_session(sid)
+    if not session:
+        return {"success": False, "error": "Not authenticated"}
+
+    user_id = UUID(session["user_id"])
+    message_id = data.get("message_id")
+    new_body = data.get("body", "").strip()
+
+    if not message_id:
+        return {"success": False, "error": "message_id required"}
+
+    if not new_body:
+        return {"success": False, "error": "Message cannot be empty"}
+
+    async with async_session_maker() as db:
+        success, error, message = await ChatService.edit_message(
+            db, UUID(message_id), user_id, new_body
+        )
+
+        if not success:
+            return {"success": False, "error": error}
+
+        # Get conversation to find other participant
+        conversation = await ChatService.get_conversation_by_id(db, message.conversation_id)
+        other_participant_id = (
+            conversation.participant_2_id
+            if conversation.participant_1_id == user_id
+            else conversation.participant_1_id
+        )
+
+        # Notify other participant
+        other_sid = await _get_user_socket_id(other_participant_id)
+        if other_sid:
+            await manager.emit_to_sid(
+                ServerEvent.MESSAGE_EDITED.value,
+                {
+                    "conversation_id": str(message.conversation_id),
+                    "message_id": str(message.id),
+                    "new_body": message.body,
+                    "is_edited": True,
+                },
+                other_sid,
+            )
+
+        return {
+            "success": True,
+            "message_id": str(message.id),
+            "new_body": message.body,
+        }
+
+
+@sio.on(ClientEvent.MESSAGE_DELETE.value)
+async def handle_message_delete(sid: str, data: dict) -> dict:
+    """Handle deleting a message."""
+    from app.db.database import async_session_maker
+    from app.services.chat_service import ChatService
+
+    session = get_session(sid)
+    if not session:
+        return {"success": False, "error": "Not authenticated"}
+
+    user_id = UUID(session["user_id"])
+    message_id = data.get("message_id")
+
+    if not message_id:
+        return {"success": False, "error": "message_id required"}
+
+    async with async_session_maker() as db:
+        success, error, message = await ChatService.delete_message(
+            db, UUID(message_id), user_id
+        )
+
+        if not success:
+            return {"success": False, "error": error}
+
+        # Get conversation to find other participant
+        conversation = await ChatService.get_conversation_by_id(db, message.conversation_id)
+        other_participant_id = (
+            conversation.participant_2_id
+            if conversation.participant_1_id == user_id
+            else conversation.participant_1_id
+        )
+
+        # Notify other participant
+        other_sid = await _get_user_socket_id(other_participant_id)
+        if other_sid:
+            await manager.emit_to_sid(
+                ServerEvent.MESSAGE_DELETED.value,
+                {
+                    "conversation_id": str(message.conversation_id),
+                    "message_id": str(message.id),
+                    "is_deleted": True,
+                },
+                other_sid,
+            )
+
+        return {
+            "success": True,
+            "message_id": str(message.id),
+        }
+
+
+async def _get_user_socket_id(user_id: UUID) -> Optional[str]:
+    """Get the socket ID for a user if they are online."""
+    from app.db.database import async_session_maker
+    from app.models.session import UserSession
+    from sqlalchemy import select
+
+    async with async_session_maker() as db:
+        result = await db.execute(
+            select(UserSession.socket_id).where(
+                UserSession.user_id == user_id,
+                UserSession.is_online == True,  # noqa: E712
+                UserSession.socket_id.isnot(None)
+            )
+        )
+        socket_id = result.scalar_one_or_none()
+        return socket_id

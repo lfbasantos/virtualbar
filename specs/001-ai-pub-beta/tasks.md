@@ -190,20 +190,20 @@
 
 ### Implementation for User Story 5
 
-- [ ] T080 [P] [US5] Create Conversation model in `backend/app/models/message.py` with participant_1_id, participant_2_id
-- [ ] T081 [P] [US5] Create Message model in `backend/app/models/message.py` with conversation_id, sender_id, body, is_edited, is_deleted
-- [ ] T082 [US5] Generate Alembic migration for Conversation and Message tables
-- [ ] T083 [P] [US5] Create ChatService in `backend/app/services/chat_service.py` with create_conversation, send_message, edit_message, delete_message
-- [ ] T084 [P] [US5] Create message schemas in `backend/app/schemas/message.py`
-- [ ] T085 [US5] Create conversations REST endpoints in `backend/app/api/messages.py` (GET /conversations, GET /conversations/{id}/messages)
-- [ ] T086 [US5] Create message REST endpoints in `backend/app/api/messages.py` (PATCH /messages/{id}, DELETE /messages/{id})
-- [ ] T087 [US5] Implement message:send WebSocket event handler
-- [ ] T088 [US5] Implement message:new event broadcast to conversation participants
-- [ ] T089 [US5] Implement message:edited and message:deleted events
-- [ ] T090 [US5] Create Sidebar component in `frontend/src/ui/Sidebar.ts` with contacts list
-- [ ] T091 [US5] Implement click-on-avatar to open conversation panel
-- [ ] T092 [US5] Display message history with sender avatar, name, timestamp
-- [ ] T093 [US5] Implement edit/delete UI for own messages with "(edited)" indicator
+- [X] T080 [P] [US5] Create Conversation model in `backend/app/models/message.py` with participant_1_id, participant_2_id
+- [X] T081 [P] [US5] Create Message model in `backend/app/models/message.py` with conversation_id, sender_id, body, is_edited, is_deleted
+- [X] T082 [US5] Generate Alembic migration for Conversation and Message tables
+- [X] T083 [P] [US5] Create ChatService in `backend/app/services/chat_service.py` with create_conversation, send_message, edit_message, delete_message
+- [X] T084 [P] [US5] Create message schemas in `backend/app/schemas/message.py`
+- [X] T085 [US5] Create conversations REST endpoints in `backend/app/api/messages.py` (GET /conversations, GET /conversations/{id}/messages)
+- [X] T086 [US5] Create message REST endpoints in `backend/app/api/messages.py` (PATCH /messages/{id}, DELETE /messages/{id})
+- [X] T087 [US5] Implement message:send WebSocket event handler
+- [X] T088 [US5] Implement message:new event broadcast to conversation participants
+- [X] T089 [US5] Implement message:edited and message:deleted events
+- [X] T090 [US5] Create Sidebar component in `frontend/src/ui/Sidebar.ts` with contacts list
+- [X] T091 [US5] Implement click-on-avatar to open conversation panel
+- [X] T092 [US5] Display message history with sender avatar, name, timestamp
+- [X] T093 [US5] Implement edit/delete UI for own messages with "(edited)" indicator
 
 **Checkpoint**: User Story 5 complete - private chat works
 

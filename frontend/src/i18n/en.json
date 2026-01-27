@@ -37,7 +37,14 @@
     "edited": "(edited)",
     "deleted": "Message deleted",
     "tooLong": "Message is too long (max 60 chars)",
-    "privateWith": "Chat with {{name}}"
+    "privateWith": "Chat with {{name}}",
+    "contacts": "Contacts",
+    "selectContact": "Select a contact",
+    "typeMessage": "Type a message...",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editPrompt": "Edit message:",
+    "deleteConfirm": "Delete this message?"
   },
   "fscore": {
     "low": "Newcomer",

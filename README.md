@@ -4,7 +4,7 @@ A virtual 2D bar portal where users interact with Silas, an autonomous AI barten
 
 ## 📊 Implementation Status
 
-> **Current Phase**: User Story 4 - Speech Bubbles (Complete ✅)
+> **Current Phase**: User Story 5 - Private Conversations (In Progress)
 
 | User Story | Status | Description |
 |------------|--------|-------------|
@@ -12,11 +12,11 @@ A virtual 2D bar portal where users interact with Silas, an autonomous AI barten
 | **US2** - Avatar Movement | ✅ Complete | WASD/arrows, click-to-move, real-time sync |
 | **US3** - Silas Interaction & Queue | ✅ Complete | Call Silas, queue system, F-Score personality, timeout, shout |
 | **US4** - Speech Bubbles | ✅ Complete | Press T to chat, ephemeral bubbles with fade-out |
-| **US5** - Private Conversations | ⏳ Pending | Chat panel with message history |
-| **US6** - Self-Service Machines | ⏳ Pending | Coffee, beer, tea machines |
+| **US5** - Private Conversations | 🔄 In Progress | Chat panel with message history |
+| **US6** - Self-Service Machines | ✅ Complete | Coffee, beer, tea machines with animations |
 | **US7** - F-Score System | ⏳ Pending | Behavioral changes, rewards |
 | **US8** - VIP Room Access | ⏳ Pending | Unlock at F-Score 50 |
-| **US9** - Ollama Integration | 🔄 In Progress | AI-powered Silas responses (placeholder responses working) |
+| **US9** - Ollama Integration | ⏳ Pending | AI-powered Silas responses (placeholder responses working) |
 
 ### What's Working Now
 
@@ -25,19 +25,22 @@ A virtual 2D bar portal where users interact with Silas, an autonomous AI barten
 - ✅ Main Bar environment with avatar movement
 - ✅ Real-time multiplayer sync via WebSocket
 - ✅ Silas zone detection ("Press E to call Silas")
+- ✅ Silas sprite with idle/busy/queue states and breathing animation
 - ✅ Conversation panel with F-Score based greetings
 - ✅ Queue system for multiple users
 - ✅ VIP priority queue jumps (F≥70 skips up to 3 positions)
 - ✅ 30-second timeout for unresponsive queue users
 - ✅ Silas shout every 2 minutes when queue > 4
 - ✅ Speech bubbles (Press T to chat, max 60 chars)
-- ✅ Silas reactive comments on machine use
+- ✅ Self-service machines (coffee, beer) with animations
+- ✅ Silas reactive comments on machine use (40% chance)
+- ✅ Item display in avatar hand after machine use
+- ✅ Inventory tracking per user
 
 ### In Development
 
-- 🔄 Silas sprite with idle/busy animations
-- 🔄 Ollama LLM integration for dynamic responses
-- 🔄 Self-service machines (coffee, beer, tea)
+- 🔄 Private conversation panel (click avatar to chat)
+- 🔄 Message history with edit/delete
 
 ## Features
 
